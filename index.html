@@ -29,6 +29,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .btn{background:var(--acc);color:#08210f;font-weight:700;padding:12px 18px;width:100%}
 .btn2{background:var(--card);border:1px solid var(--line);padding:10px 14px}
 .hidden{display:none!important}
+.ver{font-size:14px;font-weight:500;color:var(--dim);letter-spacing:0;vertical-align:middle;margin-left:6px}
 .updbar{flex:none;display:flex;gap:12px;align-items:center;justify-content:center;background:var(--acc);color:#08210f;font-weight:700;padding:8px 12px}
 .updbar button{background:#08210f;color:var(--acc);min-height:36px;padding:4px 14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -61,7 +62,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 </style>
 <section id="home">
   <div class="hero"><div class="wrap">
-    <h1>Gitar Kulağı</h1>
+    <h1>Gitar Kulağı <small class="ver" id="verTop"></small></h1>
     <div class="dim">Sapı tanı, aralıkları duy, şarkı çıkarmaya hazırlan.</div>
     <svg id="heroBoard" viewBox="0 0 520 120" aria-hidden="true"></svg>
   </div></div>
@@ -382,7 +383,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 </nav>
 <script>
 {
-const APP_VERSION = '1.8 · 20.12.2026';
+const APP_VERSION = '1.9 · 20.12.2026';
 /* ================================================================
    Gitar Kulağı — kulak eğitimi uygulaması
    ================================================================ */
@@ -1858,6 +1859,7 @@ function bindFx(){
 
 /* ================= Sürüm ve güncelleme ================= */
 $('verLbl').textContent = 'Sürüm ' + APP_VERSION;
+$('verTop').textContent = 'v' + APP_VERSION.split(' ')[0];
 async function checkUpdate(manual){
   try{
     const r = await fetch(location.pathname + '?kontrol=' + Date.now(), {cache:'no-store'});
