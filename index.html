@@ -84,7 +84,57 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .micmsg{margin-top:18px;font-size:14px;color:var(--dim)}
 </style>
 <section id="tunerView" class="hidden">
-  <div class="top"><b>Akort aleti</b></div>
+  <div class="top"><div class="seg" id="toolSeg"><button data-pane="tune" class="on">Akort</button><button data-pane="metro">Metronom</button></div></div>
+  <div id="metroPane" class="hidden">
+<style>
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin:0 auto}
+.top .seg button{width:auto;min-height:38px;padding:6px 22px;background:none;color:var(--dim);font-weight:600;font-size:15px;border-radius:9px}
+.top .seg button.on{background:var(--gold);color:#2a1a0e}
+.seg button.on{background:var(--gold);color:#2a1a0e}
+.metro{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.mvis{display:flex;flex-direction:column;align-items:center;gap:10px}
+.mvis svg{width:min(260px,62vw);height:auto;display:block}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.dots button{width:46px;height:46px;border-radius:50%;background:var(--bg2);border:2px solid var(--line);color:var(--dim);font-weight:800;font-size:15px;padding:0;transition:transform .06s}
+.dots button.l2{background:#5a3f1f;border-color:var(--gold);color:var(--gold)}
+.dots button.l15{background:#463020;border-color:#b8955a;color:#d8b878}
+.dots button.l1{background:var(--card);border-color:#7a5a45;color:var(--ink)}
+.dots button.l0{background:transparent;border-style:dashed;opacity:.6}
+.dots button.now{transform:scale(1.18);box-shadow:0 0 0 4px rgba(61,220,132,.55)}
+.mctl{display:flex;flex-direction:column;gap:14px}
+.bpmrow{display:flex;align-items:center;justify-content:center;gap:10px}
+.bpmrow button{width:52px;height:52px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:24px;font-weight:700}
+.bpm{text-align:center;min-width:130px}
+.bpm b{font-size:60px;line-height:1;font-weight:800;display:block;font-variant-numeric:tabular-nums}
+.bpm span{color:var(--dim);font-size:14px}
+.mctl input[type=range]{width:100%;accent-color:var(--gold);height:32px}
+.mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mrow .lbl{font-size:13px;color:var(--dim);width:100%}
+.chip{background:var(--card);border:1px solid var(--line);padding:8px 12px;font-size:14px;min-height:42px}
+.chip.on{background:#4d321f;border-color:var(--gold);color:var(--gold)}
+.mstart{background:var(--acc);color:#08210f;font-weight:800;font-size:20px;padding:14px;width:100%;border-radius:14px}
+.mstart.on{background:var(--bad);color:#fff}
+@media (min-width:900px){ .metro{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);align-items:start;padding:24px} .mvis svg{width:280px} }
+</style>
+    <div class="metro">
+      <div class="mvis">
+        <svg id="mSvg" viewBox="0 0 240 300" aria-label="Metronom"></svg>
+        <div class="dots" id="mDots"></div>
+        <div class="dim small">Vuruşlara dokunarak vurguyu değiştir: güçlü → orta → normal → sessiz</div>
+      </div>
+      <div class="mctl">
+        <div class="bpmrow"><button id="mMinus" aria-label="Yavaşlat">−</button><div class="bpm"><b id="mBpm">100</b><span id="mTempoName">Moderato</span></div><button id="mPlus" aria-label="Hızlandır">+</button></div>
+        <input type="range" id="mRange" min="30" max="250" value="100" aria-label="Tempo">
+        <div class="mrow"><button class="chip" id="mTap">Tempoya dokun (tap)</button><span class="dim small" id="mTapInfo"></span></div>
+        <button class="mstart" id="mStart">Başlat</button>
+        <div class="mrow"><span class="lbl">Kalıp</span><div class="mrow" id="mPats"></div></div>
+        <div class="mrow"><span class="lbl">Vuruşu böl</span><div class="mrow" id="mSubs"></div></div>
+        <div class="mrow"><span class="lbl">Ses</span><div class="mrow" id="mSounds"></div></div>
+        <div class="mrow"><span class="lbl">Ses seviyesi</span><input type="range" id="mVol" min="0" max="1" step="0.05" value="0.8" aria-label="Ses seviyesi"></div>
+      </div>
+    </div>
+  </div>
+  <div id="tunePane">
   <div class="wrap tuner">
     <div class="tnote" id="tNote">–</div>
     <div class="tname" id="tName">Bir teli çal</div>
@@ -93,6 +143,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
     <div class="strings" id="tStrings"></div>
     <div class="micmsg">Standart akort: kalından inceye Mi La Re Sol Si Mi (E A D G B E). Telin adına dokunursan referans sesi çalar.</div>
     <button class="btn hidden" id="tMicBtn" style="margin-top:16px">Mikrofonu aç</button>
+  </div>
   </div>
 </section>
 
@@ -255,7 +306,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 <nav class="nav" id="nav">
   <button data-tab="learn" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/></svg><span>Öğren</span></button>
   <button data-tab="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg><span>Kayıt</span></button>
-  <button data-tab="tune"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3v9a3 3 0 0 0 6 0V3M12 15v6"/></svg><span>Akort</span></button>
+  <button data-tab="tune"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3v9a3 3 0 0 0 6 0V3M12 15v6"/></svg><span>Akort · Metronom</span></button>
 </nav>
 <script>
 {
@@ -733,8 +784,22 @@ $('resetBtn').addEventListener('click',()=>{
 
 /* ================= Akort aleti ================= */
 const TUNE = [40,45,50,55,59,64];
-async function openTuner(){
+let toolPane = (()=>{ try{ return localStorage.getItem('gitarKulagi.pane')||'tune'; }catch(e){ return 'tune'; } })();
+let tunerDetach = null;
+function openTuner(){
   show('tunerView');
+  cleanup = () => { if(tunerDetach){ tunerDetach(); tunerDetach=null; } metroStop(); };
+  showToolPane(toolPane);
+}
+document.querySelectorAll('#toolSeg button').forEach(b=>b.addEventListener('click',()=>showToolPane(b.dataset.pane)));
+function showToolPane(p){
+  toolPane=p; try{ localStorage.setItem('gitarKulagi.pane',p); }catch(e){}
+  document.querySelectorAll('#toolSeg button').forEach(b=>b.classList.toggle('on', b.dataset.pane===p));
+  $('tunePane').classList.toggle('hidden', p!=='tune'); $('metroPane').classList.toggle('hidden', p!=='metro');
+  if(tunerDetach){ tunerDetach(); tunerDetach=null; }
+  if(p==='tune'){ metroStop(); startTuner(); } else renderMetro();
+}
+async function startTuner(){
   $('tStrings').innerHTML = TUNE.map((m,i)=>`<button data-m="${m}">${PCL[pcOf(m)]}<small>${6-i}. tel</small></button>`).join('');
   $('tStrings').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>playNote(+b.dataset.m,0,2)));
   drawMeter(null);
@@ -758,8 +823,9 @@ async function openTuner(){
     $('tCents').className = 'tcents' + (ok?' ok':'');
     drawMeter(smooth, ok); markString(best, ok);
   };
+  if(toolPane!=='tune' || $('tunerView').classList.contains('hidden')) return;
   mic.listeners.add(fn);
-  cleanup = () => mic.listeners.delete(fn);
+  tunerDetach = () => mic.listeners.delete(fn);
 }
 function markString(i, ok){ $('tStrings').querySelectorAll('button').forEach((b,k)=>{ b.classList.toggle('on', k===i && !ok); b.classList.toggle('ok', k===i && !!ok); }); }
 function drawMeter(c, ok){
@@ -1439,8 +1505,127 @@ function bindRec(){
     if(R.clips.length) await loadClip(R.clips[0].id); else drawWave(); recMsg('Kayıt silindi.'); };
 }
 
+
+/* ================= Metronom ================= */
+const METRO_KEY='gitarKulagi.metro';
+const PATS = [
+  {n:'TAK-tik-tik-tik', d:'4/4', p:[2,1,1,1]},
+  {n:'TAK-tik-TAK-tik', d:'4/4', p:[2,1,2,1]},
+  {n:'tik-TAK-tik-TAK', d:'arka vuruş', p:[1,2,1,2]},
+  {n:'tik-tik-tik-tik', d:'vurgusuz', p:[1,1,1,1]},
+  {n:'TAK-tik-tik', d:'3/4 vals', p:[2,1,1]},
+  {n:'TAK-tik', d:'2/4 marş', p:[2,1]},
+  {n:'TAK-tik-tik-Tak-tik-tik', d:'6/8', p:[2,1,1,1.5,1,1]},
+  {n:'TAK-tik-tik-Tak-tik', d:'5/4', p:[2,1,1,1.5,1]},
+];
+const SUBS = [{n:'Yok',v:1},{n:'Sekizlik',v:2},{n:'Triole',v:3},{n:'Onaltılık',v:4}];
+const SOUNDS = {wood:'Tahta blok', click:'Klasik tık', beep:'Elektronik bip', cowbell:'Kovboy çanı', rim:'Rimshot', hat:'Hi-hat'};
+const M = Object.assign({bpm:100, pat:[2,1,1,1], patName:'TAK-tik-tik-tik', sub:1, sound:'wood', vol:0.8},
+  (()=>{ try{ return JSON.parse(localStorage.getItem(METRO_KEY)||'{}'); }catch(e){ return {}; } })());
+const MS = {on:false, next:0, beat:0, subIdx:0, timer:0, queue:[], lastBeat:null, taps:[]};
+const saveMetro = () => { try{ localStorage.setItem(METRO_KEY, JSON.stringify({bpm:M.bpm, pat:M.pat, patName:M.patName, sub:M.sub, sound:M.sound, vol:M.vol})); }catch(e){} };
+
+let noiseBuf=null;
+function noise(){ const c=audio(); if(noiseBuf) return noiseBuf; const b=c.createBuffer(1, c.sampleRate*0.5, c.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return noiseBuf=b; }
+function env(c, t, peak, dec){ const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t+0.002); g.gain.exponentialRampToValueAtTime(0.0001,t+dec); return g; }
+function tick(t, level){
+  if(level<=0) return;
+  const c=audio(), out=c.createGain(); out.gain.value=M.vol; out.connect(c.destination);
+  const acc = level>=2, mid = level===1.5, sub = level<1, g = sub?0.32:(acc?1:(mid?0.8:0.65));
+  const hi = acc ? 1.45 : (mid ? 1.22 : 1);
+  const osc=(type,f,dec,peak)=>{ const o=c.createOscillator(); o.type=type; o.frequency.setValueAtTime(f,t); const e=env(c,t,peak,dec); o.connect(e).connect(out); o.start(t); o.stop(t+dec+0.02); return o; };
+  const nz=(type,f,q,dec,peak)=>{ const s=c.createBufferSource(); s.buffer=noise(); const fl=c.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; const e=env(c,t,peak,dec); s.connect(fl).connect(e).connect(out); s.start(t); s.stop(t+dec+0.02); };
+  switch(M.sound){
+    case 'wood': osc('sine', 820*hi, 0.07, 0.9*g); nz('bandpass', 1600*hi, 8, 0.03, 0.6*g); break;
+    case 'click': nz('highpass', 2500*hi, 0.7, 0.012, 1.0*g); osc('square', 1500*hi, 0.008, 0.25*g); break;
+    case 'beep': osc('sine', (acc?1760:(mid?1320:880)), 0.06, 0.55*g); break;
+    case 'cowbell': { const f=acc?1.25:1; const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=800*f; bp.Q.value=3; bp.connect(out);
+      [540,800].forEach(fr=>{ const o=c.createOscillator(); o.type='square'; o.frequency.value=fr*f; const e=env(c,t,0.35*g,acc?0.35:0.22); o.connect(e).connect(bp); o.start(t); o.stop(t+0.4); }); break; }
+    case 'rim': nz('bandpass', 1900*hi, 2.5, 0.05, 1.1*g); osc('triangle', 420*hi, 0.03, 0.5*g); break;
+    case 'hat': nz('highpass', 7000, 0.8, acc?0.14:0.05, 0.9*g); if(acc) osc('sine', 120, 0.08, 0.6*g); break;
+  }
+}
+function scheduler(){
+  const c=audio();
+  while(MS.next < c.currentTime + 0.12){
+    const len=M.pat.length, main = MS.subIdx===0;
+    const level = main ? M.pat[MS.beat % len] : (M.pat[MS.beat % len] > 0 ? 0.5 : 0);
+    tick(MS.next, level);
+    MS.queue.push({t:MS.next, beat:MS.beat % len, main, abs:MS.beat});
+    MS.subIdx++;
+    if(MS.subIdx >= M.sub){ MS.subIdx=0; MS.beat++; }
+    MS.next += 60/M.bpm/M.sub;
+  }
+}
+function metroStart(){
+  const c=audio(); MS.on=true; MS.beat=0; MS.subIdx=0; MS.queue=[]; MS.next=c.currentTime+0.08; MS.lastBeat=null;
+  scheduler(); MS.timer=setInterval(scheduler, 25); keepAwake();
+  $('mStart').textContent='Durdur'; $('mStart').classList.add('on'); requestAnimationFrame(metroDraw);
+}
+function metroStop(){
+  MS.on=false; clearInterval(MS.timer); MS.queue=[];
+  if($('mStart')){ $('mStart').textContent='Başlat'; $('mStart').classList.remove('on'); }
+  drawPendulum(0); document.querySelectorAll('#mDots button').forEach(b=>b.classList.remove('now'));
+}
+function tempoName(b){ return b<45?'Grave':b<60?'Largo':b<72?'Adagio':b<90?'Andante':b<110?'Moderato':b<132?'Allegretto':b<168?'Allegro':b<200?'Vivace':'Presto'; }
+function setBpm(v){ M.bpm=Math.max(30,Math.min(250,Math.round(v))); $('mBpm').textContent=M.bpm; $('mRange').value=M.bpm; $('mTempoName').textContent=tempoName(M.bpm); saveMetro(); drawPendulum(MS.on?null:0); }
+
+function drawPendulum(angle){
+  if(angle==null) return;
+  const w = 80 + (M.bpm-30)/220*110; // ağırlık: hızlandıkça pivota yaklaşır
+  let s = `<defs><linearGradient id="wd" x1="0" x2="1"><stop offset="0" stop-color="#6b3f24"/><stop offset=".5" stop-color="#8a5532"/><stop offset="1" stop-color="#5a331d"/></linearGradient></defs>
+    <polygon points="40,288 200,288 158,22 82,22" fill="url(#wd)" stroke="#2a1a0e" stroke-width="3"/>
+    <polygon points="70,250 170,250 146,44 94,44" fill="#efe6d2"/>`;
+  for(let i=0;i<14;i++){ const y=52+i*14; s+=`<line x1="${112}" y1="${y}" x2="${128}" y2="${y}" stroke="#8a6a52" stroke-width="${i%2?1:2}"/>`; }
+  s += `<rect x="36" y="284" width="168" height="10" rx="3" fill="#3b2318"/>`;
+  s += `<g transform="rotate(${angle.toFixed(2)} 120 240)"><line x1="120" y1="240" x2="120" y2="40" stroke="#2a1a0e" stroke-width="4" stroke-linecap="round"/>
+    <rect x="104" y="${w}" width="32" height="24" rx="4" fill="#e8c170" stroke="#2a1a0e" stroke-width="2"/></g>`;
+  s += `<circle cx="120" cy="240" r="8" fill="#2a1a0e"/><circle cx="120" cy="240" r="3" fill="#e8c170"/>`;
+  $('mSvg').innerHTML = s;
+}
+function metroDraw(){
+  if(!MS.on) return;
+  const c=audio(), now=c.currentTime;
+  while(MS.queue.length && MS.queue[0].t <= now){
+    const e=MS.queue.shift();
+    if(e.main){ MS.lastBeat=e; document.querySelectorAll('#mDots button').forEach((b,i)=>b.classList.toggle('now', i===e.beat)); }
+  }
+  if(MS.lastBeat){
+    const beatDur=60/M.bpm, frac=Math.min(1,(now-MS.lastBeat.t)/beatDur);
+    drawPendulum(28*Math.cos(Math.PI*(MS.lastBeat.abs+frac)));
+  }
+  requestAnimationFrame(metroDraw);
+}
+function renderDots(){
+  const cls = l => l>=2?'l2':l===1.5?'l15':l===1?'l1':'l0';
+  $('mDots').innerHTML = M.pat.map((l,i)=>`<button class="${cls(l)}" data-i="${i}" aria-label="${i+1}. vuruş">${i+1}</button>`).join('');
+  $('mDots').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i, order=[2,1.5,1,0]; M.pat[i]=order[(order.indexOf(M.pat[i])+1)%4]; M.patName='özel'; saveMetro(); renderDots(); renderChips(); });
+}
+function renderChips(){
+  $('mPats').innerHTML = PATS.map((p,i)=>`<button class="chip ${M.patName===p.n?'on':''}" data-i="${i}">${p.n}<br><small class="dim">${p.d}</small></button>`).join('')
+    + (M.patName==='özel'?'<button class="chip on" disabled>Özel kalıp</button>':'');
+  $('mPats').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ const p=PATS[+b.dataset.i]; M.pat=p.p.slice(); M.patName=p.n; saveMetro(); renderDots(); renderChips(); if(MS.on){ metroStop(); metroStart(); } });
+  $('mSubs').innerHTML = SUBS.map(s=>`<button class="chip ${M.sub===s.v?'on':''}" data-v="${s.v}">${s.n}</button>`).join('');
+  $('mSubs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ M.sub=+b.dataset.v; saveMetro(); renderChips(); if(MS.on){ metroStop(); metroStart(); } });
+  $('mSounds').innerHTML = Object.entries(SOUNDS).map(([k,n])=>`<button class="chip ${M.sound===k?'on':''}" data-k="${k}">${n}</button>`).join('');
+  $('mSounds').querySelectorAll('button').forEach(b=>b.onclick=()=>{ M.sound=b.dataset.k; saveMetro(); renderChips(); if(!MS.on){ const t=audio().currentTime+0.03; tick(t,2); tick(t+0.35,1); tick(t+0.7,1); } });
+}
+let metroBound=false;
+function renderMetro(){
+  if(!metroBound){ metroBound=true;
+    $('mMinus').onclick=()=>setBpm(M.bpm-1); $('mPlus').onclick=()=>setBpm(M.bpm+1);
+    $('mRange').oninput=e=>setBpm(+e.target.value);
+    $('mVol').oninput=e=>{ M.vol=+e.target.value; saveMetro(); };
+    $('mStart').onclick=()=>{ audio(); MS.on?metroStop():metroStart(); };
+    $('mTap').onclick=()=>{ audio(); const n=performance.now(); MS.taps=MS.taps.filter(t=>n-t<2500); MS.taps.push(n);
+      if(MS.taps.length>=2){ const iv=[]; for(let i=1;i<MS.taps.length;i++) iv.push(MS.taps[i]-MS.taps[i-1]); const avg=iv.slice(-4).reduce((a,b)=>a+b,0)/Math.min(4,iv.length); setBpm(60000/avg); $('mTapInfo').textContent=`${MS.taps.length} dokunuş`; }
+      else $('mTapInfo').textContent='Vuruşa göre dokunmaya devam et'; };
+  }
+  $('mVol').value=M.vol; setBpm(M.bpm); renderDots(); renderChips(); drawPendulum(0);
+}
+
 renderHome();
-window.__kulak = {R, wsola, ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
+window.__kulak = {M, MS, R, wsola, ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
 }
 
 </script>

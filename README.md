@@ -4,6 +4,6 @@ Telefon ve tablette gitar kulak eğitimi. Üç sekme:
 
 - **Öğren:** 10 ünitede 58 ders (sap, aralıklar, akor kalitesi, ritim, ton ve dereceler, kulaktan melodi, akor yürüyüşleri, ezgiye akor yazma, pentatonik, ileri armoni). Mikrofon çaldığın notayı, akoru ve ritmi dinler.
 - **Kayıt:** ses kaydı ya da dosya aç, bölge seç, kes, döngüde çal, perdeyi bozmadan yavaşlat.
-- **Akort:** akort aleti.
+- **Akort · Metronom:** akort aleti ve sallanan sarkaçlı metronom (vurgu kalıpları, sesler, vuruş bölme, tap tempo).
 
 Adres: https://abathh.github.io/gitar-kulagi/
