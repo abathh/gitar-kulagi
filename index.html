@@ -17,6 +17,7 @@
 :root{--bg:#24150f;--bg2:#321e16;--card:#3d261c;--line:#5a3a2b;--ink:#f6eddc;--dim:#c9b49a;--acc:#3ddc84;--bad:#ff6b57;--gold:#e8c170;--str:#d9cbb0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #views{flex:1;min-height:0;overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:12px;min-height:44px}
@@ -225,6 +226,9 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .trybtns button{background:var(--bg2);border:1px dashed var(--line);font-size:13px;padding:6px 10px;min-height:38px}
 .pill{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;margin:2px}
 /* Ekrana sığdırma */
+.board svg{max-height:min(30vh,300px)}
+.startbar{position:sticky;bottom:0;padding:14px 0 6px;background:linear-gradient(rgba(36,21,15,0),var(--bg) 35%);z-index:3}
+.startbar p{margin:6px 0 0}
 .chordbox svg{width:70px}
 .chordbox{gap:8px;margin:6px 0}
 @media (min-width:720px){ .chordbox svg{width:96px} }
@@ -318,7 +322,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 <!-- ============ ALT MENÜ ============ -->
 <style>
 .nav{flex:none;z-index:20;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#1a0f0b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.nav button{border-radius:0;background:none;color:var(--dim);padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;min-height:64px}
+.nav button{border-radius:0;background:none;color:var(--dim);padding:8px 4px 10px;white-space:nowrap;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;min-height:64px}
 .nav button svg{width:26px;height:26px}
 .nav button.on{color:var(--gold)}
 /* Tablet düzeni */
@@ -1066,8 +1070,8 @@ function openLesson(i){
   const phaseName = listenName(L);
   $('lBody').innerHTML = `<div class="intro"><h2>${L.t}</h2>${intro}</div>${ex}
     ${marks.length?`<div class="board">${boardSVG({marks})}</div>`:''}
-    <button class="btn" id="startQ">Başla: önce ${phaseName.toLowerCase()}, sonra çal</button>
-    <p class="dim small" style="text-align:center">${phaseName}: ${n1} soru · Çal: ${n2} soru. İkisinde de en az %80 doğru yaparsan sonraki ders açılır.</p>`;
+    <div class="startbar"><button class="btn" id="startQ">Başla: önce ${phaseName.toLowerCase()}, sonra çal</button>
+    <p class="dim small" style="text-align:center">${phaseName}: ${n1} soru · Çal: ${n2} soru. İkisinde de en az %80 doğru yaparsan sonraki ders açılır.</p></div>`;
   const B = $('lBody');
   B.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playNote(+b.dataset.play,0,1.8));
   B.querySelectorAll('[data-anchor]').forEach(b=>b.onclick=()=>playSeq(ANCHORS[+b.dataset.anchor].notes,0.45,0.5));
