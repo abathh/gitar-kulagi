@@ -131,19 +131,51 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
   <div class="wrap lessonBody" id="lBody"></div>
 </section>
 
+<style>
+.grid{display:grid;gap:3px;margin:10px 0}
+.grid .cell{height:34px;border-radius:6px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--dim)}
+.grid .cell.beat{border-color:#7a5a45}
+.grid .cell.hit{background:var(--gold);color:#2a1a0e;font-weight:800;border-color:var(--gold)}
+.grid .cell.ok{background:var(--acc);color:#08210f;border-color:var(--acc)}
+.grid .cell.miss{background:#5a241c;border-color:var(--bad);color:#ffb3ad}
+.grid .cell.extra{box-shadow:inset 0 -5px 0 #ff9f43}
+.grid .cell.now{outline:2px solid var(--ink)}
+.gridlbl{display:grid;gap:3px;font-size:11px;color:var(--dim);text-align:center}
+.choices.grids{grid-template-columns:minmax(0,1fr)}
+.choices.grids button{padding:6px 8px;text-align:left}
+.choices.grids .grid{margin:4px 0}
+.seqchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
+.seqchips span{min-width:44px;padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:700;text-align:center}
+.seqchips span.done{background:#1f4a2f;border-color:var(--acc)}
+.seqchips span.cur{border-color:var(--gold);background:#4d321f}
+.chordbox{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0}
+.chordbox figure{margin:0;text-align:center;font-weight:700}
+.chordbox svg{width:84px;height:auto;display:block}
+.trybtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.trybtns button{background:var(--bg2);border:1px dashed var(--line);font-size:13px;padding:6px 10px;min-height:38px}
+.pill{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;margin:2px}
+</style>
 <script>
 {
+/* ================================================================
+   Gitar Kulağı — kulak eğitimi uygulaması
+   ================================================================ */
+
 /* ================= Müzik temelleri ================= */
 const PC = ['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
 const PCL = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const PCF = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B']; // akor adlarında bemol
 const NATURAL = [0,2,4,5,7,9,11];
 const OPEN = [64,59,55,50,45,40];           // 1. tel (ince mi) .. 6. tel (kalın Mi)
+const OPEN61 = [40,45,50,55,59,64];         // 6. telden 1. tele
 const STR_NAME = ['1. tel','2. tel','3. tel','4. tel','5. tel','6. tel'];
-const nn = m => `${PC[((m%12)+12)%12]} (${PCL[((m%12)+12)%12]})`;
 const pcOf = m => ((m%12)+12)%12;
+const nn = m => `${PC[pcOf(m)]} (${PCL[pcOf(m)]})`;
 const hz = m => 440*Math.pow(2,(m-69)/12);
 const rnd = a => a[Math.floor(Math.random()*a.length)];
+const rint = (a,b) => a+Math.floor(Math.random()*(b-a+1));
 const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const uniq = a => a.filter((v,i)=>a.indexOf(v)===i);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -155,51 +187,100 @@ const INTERVALS = {
   10:{n:'Küçük 7\'li',f:10,acc:'küçük 7\'lisini'}, 11:{n:'Büyük 7\'li',f:11,acc:'büyük 7\'lisini'}, 12:{n:'Oktav',f:12,acc:'oktavını'}
 };
 
-/* ================= Ses: Karplus-Strong gitar sesi ================= */
+/* Akor kaliteleri */
+const QUAL = {
+  maj:{iv:[0,4,7], suf:'', n:'Majör'}, min:{iv:[0,3,7], suf:'m', n:'Minör'}, '5':{iv:[0,7], suf:'5', n:'Power chord (5)'},
+  '7':{iv:[0,4,7,10], suf:'7', n:'Dominant 7\'li'}, m7:{iv:[0,3,7,10], suf:'m7', n:'Minör 7\'li'},
+  sus2:{iv:[0,2,7], suf:'sus2', n:'Sus2'}, sus4:{iv:[0,5,7], suf:'sus4', n:'Sus4'}, dim:{iv:[0,3,6], suf:'dim', n:'Eksik (dim)'},
+};
+const chordName = (r,q) => PCF[pcOf(r)] + QUAL[q].suf;
+const chordPcs = (r,q) => QUAL[q].iv.map(i=>pcOf(r+i));
+const CH = (r,q) => ({root:pcOf(r), q, name:chordName(r,q), pcs:chordPcs(r,q)});
+
+/* Gitar akor şekilleri: 6. telden 1. tele, null = çalınmaz */
+const X = null;
+const SHAPES = {
+  'C':[X,3,2,0,1,0],'C7':[X,3,2,3,1,0],'Cm':[X,3,5,5,4,3],
+  'D':[X,X,0,2,3,2],'Dm':[X,X,0,2,3,1],'D7':[X,X,0,2,1,2],'D5':[X,X,0,2,3,X],'Dsus2':[X,X,0,2,3,0],'Dsus4':[X,X,0,2,3,3],
+  'E':[0,2,2,1,0,0],'Em':[0,2,2,0,0,0],'E7':[0,2,0,1,0,0],'E5':[0,2,2,X,X,X],'Esus4':[0,2,2,2,0,0],'Em7':[0,2,0,0,0,0],
+  'F':[1,3,3,2,1,1],'G':[3,2,0,0,0,3],'G7':[3,2,0,0,0,1],'G5':[3,5,5,X,X,X],'Gm':[3,5,5,3,3,3],
+  'A':[X,0,2,2,2,0],'Am':[X,0,2,2,1,0],'A7':[X,0,2,0,2,0],'A5':[X,0,2,2,X,X],'Asus2':[X,0,2,2,0,0],'Asus4':[X,0,2,2,3,0],'Am7':[X,0,2,0,1,0],
+  'B':[X,2,4,4,4,2],'Bm':[X,2,4,4,3,2],'B7':[X,2,1,2,0,2],'Bb':[X,1,3,3,3,1],
+};
+function chordMidis(c){
+  const sh = SHAPES[c.name];
+  if(sh) return sh.map((f,i)=>f==null?null:OPEN61[i]+f).filter(v=>v!=null);
+  // şekil yoksa yakın konum: bas + üçlü kapalı dizilim
+  let r = 48 + c.root; if(r>53) r-=12;
+  return [r-12+12, ...QUAL[c.q].iv.map(i=>r+12+i)].concat([r+24]).filter(m=>m>=40);
+}
+
+/* Tonlar */
+const MAJOR = [0,2,4,5,7,9,11], MINOR = [0,2,3,5,7,8,10];
+const ROMAN_MAJ = {I:[0,'maj'],ii:[2,'min'],iii:[4,'min'],IV:[5,'maj'],V:[7,'maj'],vi:[9,'min'],
+  bVII:[10,'maj'],iv:[5,'min'],'II':[2,'maj'],'III':[4,'maj'],V7:[7,'7']};
+const ROMAN_MIN = {i:[0,'min'],iv:[5,'min'],v:[7,'min'],V:[7,'maj'],VI:[8,'maj'],VII:[10,'maj'],III:[3,'maj']};
+const keyName = (k,minor) => `${PC[pcOf(k)]} ${minor?'minör':'majör'} (${PCF[pcOf(k)]}${minor?'m':''})`;
+const rom = (key, r, minor=false) => { const [o,q] = (minor?ROMAN_MIN:ROMAN_MAJ)[r]; return CH(key+o, q); };
+
+/* ================= Ses ================= */
 let ac = null;
 const bufCache = new Map();
 function audio(){ if(!ac){ ac = new (window.AudioContext||window.webkitAudioContext)(); } if(ac.state==='suspended') ac.resume(); return ac; }
-function pluckBuffer(m){
-  if(bufCache.has(m)) return bufCache.get(m);
-  const c = audio(), sr = c.sampleRate, len = Math.floor(sr*2.2);
+function pluckBuffer(m, mute=false){
+  const key = m + (mute?'m':'');
+  if(bufCache.has(key)) return bufCache.get(key);
+  const c = audio(), sr = c.sampleRate, len = Math.floor(sr*(mute?0.25:2.2));
   const b = c.createBuffer(1,len,sr), d = b.getChannelData(0);
   const p = Math.max(2, Math.round(sr/hz(m)));
   const ring = new Float32Array(p);
   for(let i=0;i<p;i++) ring[i] = Math.random()*2-1;
-  // biraz yumuşatılmış başlangıç (pena)
   for(let k=0;k<2;k++) for(let i=1;i<p;i++) ring[i]=0.5*(ring[i]+ring[i-1]);
-  const decay = m<52 ? 0.996 : 0.994;
+  const decay = mute ? 0.97 : (m<52 ? 0.996 : 0.994);
   let idx=0;
-  for(let i=0;i<len;i++){
-    const nxt=(idx+1)%p;
-    const v=ring[idx];
-    d[i]=v*0.5;
-    ring[idx]=decay*0.5*(v+ring[nxt]);
-    idx=nxt;
-  }
-  bufCache.set(m,b); return b;
+  for(let i=0;i<len;i++){ const nxt=(idx+1)%p, v=ring[idx]; d[i]=v*0.5; ring[idx]=decay*0.5*(v+ring[nxt]); idx=nxt; }
+  bufCache.set(key,b); return b;
 }
 let playingUntil = 0;
-function playNote(m, when=0, dur=1.6){
-  const c = audio(), t = c.currentTime + when + 0.02;
-  const s = c.createBufferSource(); s.buffer = pluckBuffer(m);
-  const g = c.createGain(); g.gain.setValueAtTime(0.9,t); g.gain.setTargetAtTime(0,t+dur,0.08);
+function playNote(m, when=0, dur=1.6, gain=0.9, mute=false){
+  const c = audio(), t = c.currentTime + when + 0.03;
+  const s = c.createBufferSource(); s.buffer = pluckBuffer(m, mute);
+  const g = c.createGain(); g.gain.setValueAtTime(gain,t); g.gain.setTargetAtTime(0,t+dur,0.08);
   s.connect(g).connect(c.destination); s.start(t); s.stop(t+dur+0.5);
   playingUntil = Math.max(playingUntil, performance.now() + (when+dur)*1000 + 250);
+  return t;
 }
 function playSeq(ms, gap=0.7, dur=0.9){ ms.forEach((m,i)=>playNote(m,i*gap,dur)); }
+function strum(c, when=0, dur=1.4, gain=0.5){ chordMidis(c).forEach((m,i)=>playNote(m, when+i*0.012, dur, gain)); }
+function playChords(list, gap=1.1){ list.forEach((c,i)=>strum(c, i*gap, gap*0.95)); }
+function click(when, hi=false){
+  const c = audio(), t = c.currentTime + when + 0.03;
+  const o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = hi ? 1700 : 1150; o.type='square';
+  g.gain.setValueAtTime(0.25,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.05);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t+0.06);
+  playingUntil = Math.max(playingUntil, performance.now() + when*1000 + 150);
+  return t;
+}
+function playCadence(key, minor=false){
+  const seq = minor ? ['i','iv','V','i'] : ['I','IV','V','I'];
+  seq.forEach((r,i)=>strum(rom(key,r,minor), i*0.55, 0.5, 0.4));
+  return seq.length*0.55;
+}
 
-/* ================= Mikrofon ve perde tespiti (YIN) ================= */
-const mic = {on:false, an:null, buf:null, listeners:new Set(), raf:0, last:null};
+/* ================= Mikrofon ================= */
+const mic = {on:false, an:null, an2:null, an3:null, buf:null, buf2:null, fbuf:null, listeners:new Set(), last:null, prevRms:0};
 async function startMic(){
   if(mic.on) return true;
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ return false; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
   try{
     const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const c = audio();
     const src = c.createMediaStreamSource(stream);
-    const an = c.createAnalyser(); an.fftSize = 4096; src.connect(an);
-    mic.an = an; mic.buf = new Float32Array(an.fftSize); mic.on = true;
+    const an = c.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; src.connect(an);
+    const an2 = c.createAnalyser(); an2.fftSize = 1024; src.connect(an2);
+    const an3 = c.createAnalyser(); an3.fftSize = 8192; an3.smoothingTimeConstant = 0; src.connect(an3);
+    Object.assign(mic, {an, an2, an3, buf:new Float32Array(4096), buf2:new Float32Array(1024), fbuf:new Float32Array(4096), on:true});
     loop(); return true;
   }catch(e){ console.warn(e); return false; }
 }
@@ -208,67 +289,185 @@ function yin(buf, sr){
   if(rms<0.008) return {f:0, rms};
   const W = 2048, tauMin = Math.floor(sr/1100), tauMax = Math.min(Math.floor(sr/65), buf.length-W-1);
   const d = new Float32Array(tauMax+1);
-  for(let tau=1;tau<=tauMax;tau++){
-    let s=0; for(let i=0;i<W;i++){ const x=buf[i]-buf[i+tau]; s+=x*x; } d[tau]=s;
-  }
+  for(let tau=1;tau<=tauMax;tau++){ let s=0; for(let i=0;i<W;i++){ const x=buf[i]-buf[i+tau]; s+=x*x; } d[tau]=s; }
   let run=0; d[0]=1;
   for(let tau=1;tau<=tauMax;tau++){ run+=d[tau]; d[tau]=d[tau]*tau/(run||1); }
   let tau=-1;
-  for(let t=tauMin;t<=tauMax;t++){
-    if(d[t]<0.12){ while(t+1<=tauMax && d[t+1]<d[t]) t++; tau=t; break; }
-  }
+  for(let t=tauMin;t<=tauMax;t++){ if(d[t]<0.12){ while(t+1<=tauMax && d[t+1]<d[t]) t++; tau=t; break; } }
   if(tau<0) return {f:0, rms};
   const a=d[tau-1]??d[tau], b=d[tau], c=d[tau+1]??d[tau];
   const shift = (a-2*b+c)!==0 ? 0.5*(a-c)/(a-2*b+c) : 0;
-  return {f: sr/(tau+shift), rms, conf:1-b};
+  return {f: sr/(tau+shift), rms};
 }
 function loop(){
+  const sr = ac.sampleRate, now = performance.now(), quiet = now < playingUntil;
   mic.an.getFloatTimeDomainData(mic.buf);
-  const r = yin(mic.buf, ac.sampleRate);
-  let info = {rms:r.rms, f:0};
-  if(r.f>60 && r.f<1200 && performance.now()>playingUntil){
+  mic.an2.getFloatTimeDomainData(mic.buf2);
+  let r2=0; for(let i=0;i<mic.buf2.length;i++) r2+=mic.buf2[i]*mic.buf2[i]; r2=Math.sqrt(r2/mic.buf2.length);
+  const onset = !quiet && r2 > 0.015 && r2 > mic.prevRms*1.7 + 0.006;
+  mic.prevRms = r2;
+  const r = yin(mic.buf, sr);
+  let info = {rms:r.rms, f:0, onset, t:ac.currentTime, quiet};
+  if(r.f>60 && r.f<1200 && !quiet){
     const midiF = 69+12*Math.log2(r.f/440), m = Math.round(midiF);
-    info = {rms:r.rms, f:r.f, midi:m, cents:(midiF-m)*100};
+    Object.assign(info, {f:r.f, midi:m, cents:(midiF-m)*100});
   }
   mic.last = info;
   mic.listeners.forEach(fn=>fn(info));
-  mic.raf = requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
+}
+/* Akor için kroma: spektrum tepeleri + harmonik bastırma (3., 5., 6., 7. harmonikler başka nota gibi görünmesin) */
+function chromaFrame(){
+  mic.an3.getFloatFrequencyData(mic.fbuf);
+  const L = mic.fbuf, sr = ac.sampleRate, N = mic.an3.fftSize;
+  let max=-Infinity; for(let k=0;k<L.length;k++) if(L[k]>max) max=L[k];
+  const P=[];
+  const kmin=Math.floor(70*N/sr), kmax=Math.ceil(1300*N/sr);
+  for(let k=Math.max(1,kmin);k<Math.min(L.length-1,kmax);k++){
+    const a=L[k-1], b=L[k], c=L[k+1];
+    if(b>a && b>c && b>max-50){ const d=0.5*(a-c)/(a-2*b+c||1); P.push([(k+d)*sr/N, Math.pow(10,(b-0.25*(a-c)*d)/20)]); }
+  }
+  const ch=new Float32Array(12); let low=-1, mx=0; P.forEach(p=>{ if(p[1]>mx) mx=p[1]; });
+  for(const [f,m] of P){
+    let w=1;
+    for(const h of [3,5,6,7]) for(const [f0,m0] of P){ if(Math.abs(f0*h-f)/f<0.02 && m0>0.3*m){ w=0.15; break; } }
+    if(f>1000) continue;
+    const pc=pcOf(Math.round(69+12*Math.log2(f/440)));
+    ch[pc]+=w*Math.pow(m,0.6)/Math.sqrt(f/80);
+    if(low<0 && m>0.08*mx) low=pc;
+  }
+  return {ch, low};
+}
+function scoreChord(e, bass, c){
+  const pcs=c.pcs, root=c.root;
+  let inside=0, outside=0; for(let p=0;p<12;p++){ if(pcs.includes(p)) inside+=e[p]*(p===root?1.1:1); else outside+=e[p]; }
+  const core=pcs.reduce((s,p)=>s+e[p],0)/pcs.length;
+  const miss=pcs.filter(p=>e[p]<0.5*core).length;
+  return inside - 1.0*outside - 0.2*miss + (bass===root?0.08:0);
 }
 
-/* Kararlı nota algılayıcı: aynı perde sınıfı ~0.3 sn sürünce tetikler */
+/* Kararlı nota algılayıcı: aynı nota ~0.28 sn sürünce tetikler; yeniden vuruşta tekrar tetikler */
 function makeDetector(onNote){
   let cur=null, since=0, fired=false;
   return info => {
     const now = performance.now();
+    if(info.onset){ since=now; fired=false; }
     if(!info.midi){ if(cur!==null && now-since>150){ cur=null; fired=false; } return; }
     if(info.midi!==cur){ cur=info.midi; since=now; fired=false; return; }
-    if(!fired && now-since>280){ fired=true; onNote(info.midi); }
+    if(!fired && now-since>260){ fired=true; onNote(info.midi); }
+  };
+}
+/* Akor algılayıcı: vuruştan sonra ~0.8 sn spektrum biriktirir, adaylar arasından en iyiyi seçer */
+function makeChordDetector(getCandidates, onChord){
+  let acc=null, bassV=null, start=0, lastDone=0;
+  return info => {
+    const now = performance.now();
+    if(info.quiet){ acc=null; return; }
+    if(acc===null){
+      if((info.onset && info.rms>0.015) || (info.rms>0.05 && now-lastDone>2500)){ acc=new Float32Array(12); bassV=new Float32Array(12); start=now; }
+      return;
+    }
+    const t = now-start;
+    if(t>90){ const {ch,low}=chromaFrame(); for(let i=0;i<12;i++) acc[i]+=ch[i]; if(low>=0) bassV[low]++; }
+    if(t>850){
+      const tot = acc.reduce((s,x)=>s+x,0)||1, e = Array.from(acc, x=>x/tot);
+      let bass=-1, bm=0; bassV.forEach((v,i)=>{ if(v>bm){bm=v;bass=i;} });
+      acc=null; lastDone=now;
+      let best=null, bs=-1e9;
+      for(const c of getCandidates()){ const sc=scoreChord(e,bass,c); if(sc>bs){ bs=sc; best=c; } }
+      if(best) onChord(best, bs);
+    }
   };
 }
 
-/* ================= Gitar sapı çizimi ================= */
-function boardSVG({frets=12, marks=[], tap=false, small=false}={}){
+/* ================= Gitar sapı ve akor diyagramı ================= */
+function boardSVG({frets=12, marks=[], tap=false, small=false, box=null}={}){
   const W=520, H=small?120:168, x0=34, nutW=6, fw=(W-x0-10)/frets, top=small?14:20, gap=(H-top-(small?14:30))/5;
   const fx = f => f===0 ? x0-14 : x0+nutW+(f-0.5)*fw;
   let s = `<rect x="${x0}" y="${top-8}" width="${W-x0-6}" height="${gap*5+16}" rx="4" fill="#3b2318"/>`;
+  if(box) s+=`<rect x="${x0+nutW+(box[0]-1)*fw}" y="${top-8}" width="${(box[1]-box[0]+1)*fw}" height="${gap*5+16}" fill="#e8c170" opacity=".12"/>`;
   [3,5,7,9].forEach(f=>{ if(f<=frets) s+=`<circle cx="${x0+nutW+(f-0.5)*fw}" cy="${top+gap*2.5}" r="5" fill="#6b4a36"/>`; });
   if(frets>=12) s+=`<circle cx="${x0+nutW+11.5*fw}" cy="${top+gap*1.5}" r="5" fill="#6b4a36"/><circle cx="${x0+nutW+11.5*fw}" cy="${top+gap*3.5}" r="5" fill="#6b4a36"/>`;
+  if(frets>=15) s+=`<circle cx="${x0+nutW+14.5*fw}" cy="${top+gap*2.5}" r="5" fill="#6b4a36"/>`;
   s += `<rect x="${x0}" y="${top-8}" width="${nutW}" height="${gap*5+16}" fill="#efe6d2"/>`;
   for(let f=1;f<=frets;f++){ const x=x0+nutW+f*fw; s+=`<line x1="${x}" y1="${top-8}" x2="${x}" y2="${top+gap*5+8}" stroke="#b9a37a" stroke-width="2"/>`; }
   for(let i=0;i<6;i++){ const y=top+i*gap; s+=`<line x1="${x0}" y1="${y}" x2="${W-6}" y2="${y}" stroke="#d9cbb0" stroke-width="${1+i*0.45}"/>`;
     if(!small) s+=`<text x="8" y="${y+4}" font-size="11" fill="#c9b49a">${PCL[pcOf(OPEN[i])]}</text>`; }
-  if(!small) for(let f=1;f<=frets;f++) if([3,5,7,9,12].includes(f)) s+=`<text x="${x0+nutW+(f-0.5)*fw}" y="${H-6}" font-size="11" fill="#c9b49a" text-anchor="middle">${f}</text>`;
-  if(tap) for(let i=0;i<6;i++) for(let f=0;f<=frets;f++){
+  if(!small) for(let f=1;f<=frets;f++) if([3,5,7,9,12,15].includes(f)) s+=`<text x="${x0+nutW+(f-0.5)*fw}" y="${H-6}" font-size="11" fill="#c9b49a" text-anchor="middle">${f}</text>`;
+  if(tap) for(let i=0;i<6;i++) for(let f=0;f<=frets;f++)
     s+=`<rect data-s="${i}" data-f="${f}" x="${fx(f)-fw/2}" y="${top+i*gap-gap/2}" width="${fw}" height="${gap}" fill="transparent" style="cursor:pointer"/>`;
-  }
-  marks.forEach(mk=>{ const y=top+mk.s*gap, x=fx(mk.f);
+  marks.forEach(mk=>{ if(mk.f>frets) return; const y=top+mk.s*gap, x=fx(mk.f);
     s+=`<circle cx="${x}" cy="${y}" r="${small?8:11}" fill="${mk.c||'#e8c170'}" stroke="#24150f" stroke-width="2"/>`;
     if(mk.t) s+=`<text x="${x}" y="${y+4}" font-size="10" font-weight="700" fill="#24150f" text-anchor="middle">${esc(mk.t)}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gitar sapı">${s}</svg>`;
 }
+function chordSVG(name){
+  const sh = SHAPES[name]; if(!sh) return '';
+  const fr = sh.filter(f=>f!=null&&f>0), base = fr.length && Math.max(...fr)>4 ? Math.min(...fr) : 1;
+  const W=84, x0=12, y0=30, sw=12, fh=14;
+  let s=`<text x="${W/2}" y="11" font-size="12" font-weight="700" fill="#f6eddc" text-anchor="middle">${esc(name)}</text>`;
+  s+= base===1 ? `<rect x="${x0}" y="${y0-3}" width="${sw*5}" height="3" fill="#efe6d2"/>` : `<text x="${x0+sw*5+4}" y="${y0+10}" font-size="9" fill="#c9b49a">${base}</text>`;
+  for(let i=0;i<6;i++) s+=`<line x1="${x0+i*sw}" y1="${y0}" x2="${x0+i*sw}" y2="${y0+fh*4}" stroke="#c9b49a"/>`;
+  for(let j=0;j<=4;j++) s+=`<line x1="${x0}" y1="${y0+j*fh}" x2="${x0+sw*5}" y2="${y0+j*fh}" stroke="#c9b49a"/>`;
+  sh.forEach((f,i)=>{ const x=x0+i*sw;
+    if(f==null) s+=`<text x="${x}" y="${y0-6}" font-size="9" fill="#ff6b57" text-anchor="middle">×</text>`;
+    else if(f===0) s+=`<circle cx="${x}" cy="${y0-7}" r="3" fill="none" stroke="#f6eddc"/>`;
+    else s+=`<circle cx="${x}" cy="${y0+(f-base+0.5)*fh}" r="4.5" fill="#e8c170"/>`; });
+  return `<svg viewBox="0 0 ${W} ${y0+fh*4+4}">${s}</svg>`;
+}
+const chordFigs = names => `<div class="chordbox">${uniq(names).filter(n=>SHAPES[n]).map(n=>`<figure>${chordSVG(n)}</figure>`).join('')}</div>`;
+function positionsOf(pc, maxF=12, nearF=null){
+  const out=[]; for(let s=0;s<6;s++) for(let f=0;f<=maxF;f++) if(pcOf(OPEN[s]+f)===pc && (nearF==null || Math.abs(f-nearF)<=4)) out.push({s,f,c:'#3ddc84',t:PCL[pc]});
+  return out;
+}
 
-/* ================= Dersler ================= */
-// Ünite 1: sap · Ünite 2: aralıklar
+/* Ritim ızgarası */
+function gridHTML(pat, sub, opts={}){
+  const n = sub*4, hits=new Set(pat);
+  const lbl = sub===3 ? ['1','–','–','2','–','–','3','–','–','4','–','–'] : (sub===4 ? ['1','e','+','a','2','e','+','a','3','e','+','a','4','e','+','a'] : ['1','+','2','+','3','+','4','+']);
+  const cls = k => { let c='cell'; if(k%sub===0) c+=' beat'; if(opts.result){ const r=opts.result[k]; if(r) c+=' '+r; } else if(hits.has(k)) c+=' hit'; if(opts.extra?.has(k)) c+=' extra'; return c; };
+  const txt = k => opts.strum && hits.has(k) ? (k%4===0?'↓':'↑') : (hits.has(k)||opts.result?.[k] ? '●' : '');
+  return `<div class="gridlbl" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${lbl.slice(0,n).map(x=>`<span>${x==='+'?'ve':x}</span>`).join('')}</div>
+    <div class="grid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${[...Array(n)].map((_,k)=>`<div class="${cls(k)}" data-k="${k}">${txt(k)}</div>`).join('')}</div>`;
+}
+
+/* ================= Ders verileri ================= */
+const PD = { // telifsiz ezgiler (MIDI), cümle cümle
+  twinkle:{n:'Twinkle Twinkle Little Star', ph:[[60,60,67,67,69,69,67],[65,65,64,64,62,62,60],[67,67,65,65,64,64,62],[67,67,65,65,64,64,62]]},
+  frere:{n:'Frère Jacques', ph:[[60,62,64,60],[60,62,64,60],[64,65,67],[64,65,67],[67,69,67,65,64,60],[60,55,60]]},
+  ode:{n:'Ode to Joy (Beethoven)', ph:[[64,64,65,67],[67,65,64,62],[60,60,62,64],[64,62,62],[64,64,65,67],[67,65,64,62],[60,60,62,64],[62,60,60]]},
+  saints:{n:'When the Saints Go Marching In', ph:[[60,64,65,67],[60,64,65,67],[60,64,65,67,64,60,64,62],[64,64,62,60,60,64,67,67,65]]},
+  grace:{n:'Amazing Grace', ph:[[62,67,71,67,71,69,67,64,62],[62,67,71,67,71,69,74],[71,74,71,74,71,67,62,64,67,64,62],[62,67,71,67,71,69,67]]},
+  green:{n:'Greensleeves', ph:[[57,60,62,64,65,64,62],[59,55,57,59,60,57],[57,56,57,59,56,52],[57,60,62,64,65,64,62]]},
+  scarb:{n:'Scarborough Fair', ph:[[62,62,69,69,64,65,64,62],[69,72,74,72,69,71,67,69],[74,74,74,72,69,69,67,65],[64,60,62,60,62]]},
+};
+const ANCHORS = {
+  1:{song:'Für Elise açılışı', notes:[76,75,76,75]}, 2:{song:'Frère Jacques', notes:[60,62,64,60]},
+  3:{song:'Greensleeves', notes:[57,60,62,64]}, 4:{song:'When the Saints', notes:[60,64,65,67]},
+  5:{song:'Gelin marşı (Wagner)', notes:[60,65,65,65]}, 7:{song:'Twinkle Twinkle', notes:[60,60,67,67]},
+  9:{song:'My Bonnie Lies Over the Ocean', notes:[60,69,67,65]}, 12:{song:'Oktav: aynı nota, bir kat yukarıda', notes:[57,69]},
+};
+const PLAY_CHORDS = {maj:['C','D','E','G','A'], min:['Am','Dm','Em'], '5':['E5','A5','D5','G5'], '7':['E7','A7','D7','G7','C7','B7'],
+  m7:['Am7','Em7'], sus2:['Asus2','Dsus2'], sus4:['Asus4','Dsus4','Esus4']};
+const nameToChord = name => { const m = name.match(/^([A-G][b#]?)(.*)$/); const root = PCF.indexOf(m[1])>=0?PCF.indexOf(m[1]):PCL.indexOf(m[1]);
+  const q = {'':'maj','m':'min','5':'5','7':'7','m7':'m7','sus2':'sus2','sus4':'sus4','dim':'dim'}[m[2]]; return CH(root,q); };
+
+const RHY = {
+  r1:{sub:4,bpm:80,p:[[0,4,8,12],[0,2,4,6,8,10,12,14],[0,4,6,8,12],[0,2,4,8,10,12],[0,4,8,10,12,14],[0,2,4,6,8,12],[0,8],[0,4,8]]},
+  r2:{sub:4,bpm:66,p:[[0,1,2,3,4,8,12],[0,2,3,4,6,7,8,12],[0,1,2,4,5,6,8,12],[0,4,5,6,7,8,12],[0,2,4,6,8,9,10,11,12],[0,1,2,3,4,5,6,7,8]]},
+  r3:{sub:4,bpm:72,p:[[0,3,4,8,11,12],[0,6,8,12],[0,6,8,14],[0,3,4,7,8,12],[0,4,6,8,11,12],[0,6,8,11,12]]},
+  r4:{sub:4,bpm:76,p:[[0,2,6,8,12],[0,4,6,10,12],[2,6,10,14],[0,6,10,12],[0,3,6,8,11,14],[0,6,12,14]]},
+  r5:{sub:3,bpm:72,p:[[0,3,6,9],[0,1,2,3,6,9],[0,2,3,5,6,8,9,11],[0,1,2,3,4,5,6,9],[0,2,3,5,6,9],[0,3,5,6,9,11]]},
+  r6:{sub:4,bpm:80,strum:true,p:[[0,4,6,10,12,14],[0,4,6,8,10,12,14],[0,4,8,12,14],[0,2,4,6,8,10,12,14],[0,6,8,10,14],[0,4,10,12,14]]},
+};
+const PENTA_BOX = [[5,8],[7,10],[9,13],[12,15],[14,17]];
+function boxNotes(box, pcs, root=57){
+  const [a,b]=PENTA_BOX[box]; const out=[];
+  for(let s=5;s>=0;s--) for(let f=a;f<=b;f++){ const m=OPEN[s]+f; if(pcs.includes(pcOf(m))) out.push({s,f,m}); }
+  return out; // kalından inceye, aşağıdan yukarı
+}
+const A_MIN_PENTA = [9,0,2,4,7], BLUES = [9,0,2,3,4,7], C_MAJ_PENTA = [0,2,4,7,9];
+
 const UNITS = [
   {title:'Ünite 1 · Sapı tanı', desc:'Notaların sapın neresinde olduğunu öğren.', lessons:[
     {id:'u1l1', t:'Boş teller', s:'Altı telin adı', kind:'open'},
@@ -287,44 +486,109 @@ const UNITS = [
     {id:'u2l6', t:'7\'liler', s:'10 ve 11 perde', kind:'int', set:[10,11,12,9]},
     {id:'u2l7', t:'İnen aralıklar', s:'Hepsi, yukarıdan aşağı', kind:'int', set:[2,3,4,5,7,12], down:true},
   ]},
+  {title:'Ünite 3 · Akor kalitesi', desc:'Akorun karakterini duy: parlak, hüzünlü, güçlü, gergin.', lessons:[
+    {id:'u3l1', t:'Majör ve minör', s:'Parlak mı, hüzünlü mü?', kind:'qual', set:['maj','min']},
+    {id:'u3l2', t:'Power chord', s:'3\'lüsüz akor: kök + 5\'li', kind:'qual', set:['maj','min','5']},
+    {id:'u3l3', t:'7\'li akorlar', s:'Gergin, bir yere gitmek isteyen ses', kind:'qual', set:['maj','min','7']},
+    {id:'u3l4', t:'Sus akorlar', s:'Askıda kalan ses', kind:'qual', set:['maj','sus2','sus4']},
+    {id:'u3l5', t:'Karışık', s:'Hepsi bir arada', kind:'qual', set:['maj','min','5','7','m7','sus4']},
+  ]},
+  {title:'Ünite 4 · Ritim', desc:'Notaların ne zaman çalındığını duy ve aynısını çal.', lessons:[
+    {id:'u4l1', t:'Dörtlük ve sekizlik', s:'Vuruş ve "ve"ler', kind:'rhythm', r:'r1', nq:[8,6]},
+    {id:'u4l2', t:'Onaltılıklar', s:'Vuruşu dörde bölmek', kind:'rhythm', r:'r2', nq:[8,6]},
+    {id:'u4l3', t:'Noktalı notalar', s:'Uzun–kısa kalıpları', kind:'rhythm', r:'r3', nq:[8,6]},
+    {id:'u4l4', t:'Senkop', s:'Vuruşun arasına düşen vurgular', kind:'rhythm', r:'r4', nq:[8,6]},
+    {id:'u4l5', t:'Triole ve shuffle', s:'Vuruşu üçe bölmek', kind:'rhythm', r:'r5', nq:[8,6]},
+    {id:'u4l6', t:'Tıngırtma kalıpları', s:'Aşağı–yukarı vuruşlar', kind:'rhythm', r:'r6', nq:[8,6]},
+  ]},
+  {title:'Ünite 5 · Ton ve dereceler', desc:'Notaları tek tek değil, tona göre duymayı öğren.', lessons:[
+    {id:'u5l1', t:'Do majör: 1, 3, 5', s:'Akorun notalarını tonda duy', kind:'degree', keys:[0], set:[1,3,5]},
+    {id:'u5l2', t:'1, 3, 5 her tonda', s:'Farklı tonlarda aynı his', kind:'degree', keys:[7,2,9,4], set:[1,3,5]},
+    {id:'u5l3', t:'Bütün dereceler', s:'1\'den 7\'ye', kind:'degree', keys:[0,7], set:[1,2,3,4,5,6,7]},
+    {id:'u5l4', t:'Minör ton', s:'La minörde dereceler', kind:'degree', keys:[9], minor:true, set:[1,3,4,5,7]},
+    {id:'u5l5', t:'Bası ve kökü bul', s:'Bas notasından akor kökü', kind:'bass', nq:[8,8]},
+    {id:'u5l6', t:'Karışık tonlar', s:'Majör ve minör, bütün dereceler', kind:'degree', keys:[0,7,2,9,4], mixMinor:true, set:[1,2,3,4,5,6,7]},
+  ]},
+  {title:'Ünite 6 · Kulaktan melodi', desc:'Tanıdık ezgileri kulakla bul ve çal.', lessons:[
+    {id:'u6l1', t:'Twinkle Twinkle', s:'Do majörde ilk ezgi', kind:'melody', tunes:['twinkle'], nq:[6,4]},
+    {id:'u6l2', t:'Frère Jacques', s:'Adım adım ilerleyen ezgi', kind:'melody', tunes:['frere'], nq:[6,6]},
+    {id:'u6l3', t:'Ode to Joy', s:'Beethoven\'ın Neşeye Övgü\'sü', kind:'melody', tunes:['ode'], nq:[6,6]},
+    {id:'u6l4', t:'When the Saints', s:'3\'lü sıçramalar', kind:'melody', tunes:['saints'], nq:[6,4]},
+    {id:'u6l5', t:'Amazing Grace', s:'Sol majörde geniş sıçramalar', kind:'melody', tunes:['grace'], nq:[6,4]},
+    {id:'u6l6', t:'Minör ezgiler', s:'Greensleeves ve Scarborough Fair', kind:'melody', tunes:['green','scarb'], nq:[6,6]},
+  ]},
+  {title:'Ünite 7 · Akor yürüyüşleri', desc:'Şarkıların akor döngülerini kulakla tanı.', lessons:[
+    {id:'u7l1', t:'I – IV – V', s:'Blues ve rock\'ın temeli', kind:'prog', key:7, pool:[['I','IV','V','I'],['I','V','IV','I'],['I','I','IV','V'],['I','IV','I','V']], nq:[8,4]},
+    {id:'u7l2', t:'vi akoru', s:'Majör tonun minör yüzü', kind:'prog', key:7, pool:[['I','vi','IV','V'],['I','vi','V','I'],['vi','IV','I','V'],['I','IV','vi','V']], nq:[8,4]},
+    {id:'u7l3', t:'I – V – vi – IV', s:'Pop\'un en meşhur döngüsü', kind:'prog', key:7, pool:[['I','V','vi','IV'],['vi','IV','I','V'],['I','vi','IV','V'],['IV','I','V','vi']], nq:[8,4]},
+    {id:'u7l4', t:'ii akoru', s:'ii – V – I hareketi', kind:'prog', key:7, pool:[['ii','V','I','I'],['I','ii','V','I'],['I','vi','ii','V'],['IV','V','I','I']], nq:[8,4]},
+    {id:'u7l5', t:'Minör tonda', s:'i – iv – V ve i – VI – VII', kind:'prog', key:9, minor:true, pool:[['i','iv','V','i'],['i','VI','VII','i'],['i','iv','i','V'],['i','VII','VI','V']], nq:[8,4]},
+  ]},
+  {title:'Ünite 8 · Ezgiye akor yazma', desc:'Bir melodinin altına doğru akoru bul.', lessons:[
+    {id:'u8l1', t:'Akor tonları', s:'Hangi nota akora ait?', kind:'ctone'},
+    {id:'u8l2', t:'I mi, V mi?', s:'İki akordan doğrusunu seç', kind:'harm', key:0, set:['I','V']},
+    {id:'u8l3', t:'I, IV, V', s:'Üç temel akor', kind:'harm', key:7, set:['I','IV','V']},
+    {id:'u8l4', t:'vi ve ii ekle', s:'Daha renkli seçenekler', kind:'harm', key:7, set:['I','IV','V','vi','ii']},
+    {id:'u8l5', t:'Gerçek ezgi: Ode to Joy', s:'Ölçü ölçü akor yaz', kind:'harmSong', nq:[6,6]},
+    {id:'u8l6', t:'Minör tonda', s:'La minör: i, iv, V', kind:'harm', key:9, minor:true, set:['i','iv','V']},
+  ]},
+  {title:'Ünite 9 · Pentatonik ve sololar', desc:'Soloların dolaştığı kutuları öğren.', lessons:[
+    {id:'u9l1', t:'Minör pentatonik dereceleri', s:'La minör pentatonik: 1, b3, 4, 5, b7', kind:'pdeg', pcs:A_MIN_PENTA, root:9},
+    {id:'u9l2', t:'1. kutu', s:'5. perdede meşhur kutu', kind:'pbox', box:0, nq:[6,6]},
+    {id:'u9l3', t:'2. ve 3. kutu', s:'Sapta yukarı kaymak', kind:'pbox', boxes:[1,2], nq:[6,6]},
+    {id:'u9l4', t:'4. ve 5. kutu', s:'12. perde ve üstü', kind:'pbox', boxes:[3,4], nq:[6,6]},
+    {id:'u9l5', t:'Blues notası', s:'b5: pentatoniğin baharatı', kind:'pblues', nq:[8,6]},
+    {id:'u9l6', t:'Kulaktan lick', s:'Kısa solo cümlelerini geri çal', kind:'plick', nq:[6,6]},
+  ]},
+  {title:'Ünite 10 · İleri armoni', desc:'"Bu akor tona uymuyor" dediğin anlar.', lessons:[
+    {id:'u10l1', t:'Ödünç akorlar', s:'bVII ve minör iv', kind:'prog', key:2, pool:[['I','bVII','IV','I'],['I','IV','iv','I'],['I','bVII','I','I'],['I','IV','I','I']], nq:[8,4]},
+    {id:'u10l2', t:'İkincil dominant', s:'V/V ve V/vi', kind:'prog', key:0, pool:[['I','II','V','I'],['I','III','vi','IV'],['I','vi','IV','V'],['I','IV','V','I']], nq:[8,4]},
+    {id:'u10l3', t:'Slash akorlar', s:'Aynı akor, farklı bas', kind:'slash', nq:[8,6]},
+    {id:'u10l4', t:'Minörde majör V', s:'Harmonik minörün çekimi', kind:'prog', key:9, minor:true, pool:[['i','V','i','i'],['i','v','i','i'],['i','iv','V','i'],['i','iv','v','i']], nq:[8,4]},
+    {id:'u10l5', t:'Karışık', s:'Hepsi bir arada', kind:'prog', key:2, pool:[['I','bVII','IV','I'],['I','II','V','I'],['I','IV','iv','I'],['I','V','vi','IV'],['I','vi','ii','V']], nq:[8,4]},
+  ]},
 ];
 const ALL = UNITS.flatMap(u=>u.lessons);
-const Q_PER_PHASE = 10, PASS = 8;
+const DEFAULT_NQ = [10,10], PASS_RATIO = 0.8;
+const nq = L => L.nq || DEFAULT_NQ;
+const need = n => Math.ceil(n*PASS_RATIO);
 
-// Aralık çapaları: telifsiz ezgilerin ilk notaları
-const ANCHORS = {
-  1:{song:'Für Elise (Beethoven) açılışı', notes:[76,75,76,75]},
-  2:{song:'Frère Jacques', notes:[60,62,64,60]},
-  3:{song:'Greensleeves', notes:[57,60,62,64]},
-  4:{song:'When the Saints Go Marching In', notes:[60,64,65,67]},
-  5:{song:'Gelin marşı (Wagner)', notes:[60,65,65,65]},
-  7:{song:'Twinkle Twinkle Little Star', notes:[60,60,67,67]},
-  9:{song:'My Bonnie Lies Over the Ocean', notes:[60,69,67,65]},
-  12:{song:'Oktav: aynı nota, bir kat yukarıda', notes:[57,69]},
-};
-
+/* ================= Anlatımlar ================= */
+const TIP = t => `<p class="tip">${t}</p>`;
 const INTRO = {
-  open:`<p>Gitarın altı teli var. Kalından inceye: <b>Mi La Re Sol Si Mi</b> (E A D G B E). Tel numaraları ters sayılır: en ince tel <b>1. tel</b>, en kalın tel <b>6. tel</b>.</p>
-  <p class="tip">Akılda kalsın: "<b>M</b>ehmet <b>L</b>ale <b>R</b>enkli <b>S</b>ol <b>S</b>esli <b>M</b>i" ya da İngilizce "<b>E</b>very <b>A</b>pple <b>D</b>oes <b>G</b>o <b>B</b>ad <b>E</b>ventually".</p>`,
-  string:`<p>Doğal notalar sırayla <b>Do Re Mi Fa Sol La Si</b> (C D E F G A B). Aralarında genelde <b>2 perde</b> var. İki istisna: <b>Mi–Fa</b> ve <b>Si–Do</b> arası sadece <b>1 perde</b>.</p>
-  <p class="tip">Bir telin boş sesini bilirsen gerisini sayarak bulursun. 12. perde, boş telin bir oktav yukarısıdır; aynı nota adı tekrar eder.</p>`,
-  any:`<p>İki doğal nota arasında 2 perde varsa aradaki perde <b>diyez (#)</b> notadır: Do ile Re arasındaki perde <b>Do#</b>.</p>
-  <p class="tip">Aynı nota sapta birçok yerde çıkar. Bir notayı bulmanın kısa yolu: 6. telde bulduğun notanın <b>2 tel aşağı, 2 perde ileri</b>si aynı notanın bir üst oktavıdır.</p>`,
+  open:()=>`<p>Gitarın altı teli var. Kalından inceye: <b>Mi La Re Sol Si Mi</b> (E A D G B E). Tel numaraları ters sayılır: en ince tel <b>1. tel</b>, en kalın tel <b>6. tel</b>.</p>`+TIP(`Akılda kalsın: "<b>E</b>very <b>A</b>pple <b>D</b>oes <b>G</b>o <b>B</b>ad <b>E</b>ventually".`),
+  string:()=>`<p>Doğal notalar sırayla <b>Do Re Mi Fa Sol La Si</b> (C D E F G A B). Aralarında genelde <b>2 perde</b> var. İki istisna: <b>Mi–Fa</b> ve <b>Si–Do</b> arası sadece <b>1 perde</b>.</p>`+TIP('Bir telin boş sesini bilirsen gerisini sayarak bulursun. 12. perde boş telin bir oktav yukarısıdır.'),
+  any:()=>`<p>İki doğal nota arasında 2 perde varsa aradaki perde <b>diyez (#)</b> notadır: Do ile Re arasındaki perde <b>Do#</b>.</p>`+TIP('6. telde bulduğun notanın <b>2 tel aşağı, 2 perde ileri</b>si aynı notanın bir üst oktavıdır.'),
+  int:L=>{ const parts = uniq(L.set).map(k=>`<b>${INTERVALS[k].n}</b> = ${INTERVALS[k].f} perde`).join(' · ');
+    const tips = {u2l1:'Yarım ses gergin, birbirine sürtünen bir ses. Tam ses bir basamak çıkmak gibi.',u2l2:'5\'li güçlü ve boş duyulur; power chord\'lar kök + 5\'liden oluşur. Oktavda iki nota neredeyse kaynaşır.',
+      u2l3:'Büyük 3\'lü parlak, küçük 3\'lü hüzünlü. Majör akoru minörden ayıran tek nota budur.',u2l4:'4\'lü "açık, bir şey başlıyor" hissi verir. 5\'li bir perde daha geniştir.',
+      u2l5:'Büyük 6\'lı geniş ve tatlı, küçük 6\'lı daha karanlık.',u2l6:'Büyük 7\'li oktava çok yakın ve gergin. Küçük 7\'li blues ve rock\'ın dominant sesinde.',u2l7:'Aynı aralıklar, ama ikinci nota bu sefer <b>aşağıda</b>.'};
+    return `<p>Aralık, iki nota arasındaki mesafedir. Gitarda perde sayarak ölçersin: aynı telde 1 perde = yarım ses.</p><p>${parts}</p>`+TIP(tips[L.id]||''); },
+  qual:L=>{ const d={maj:'<b>Majör</b> = kök + büyük 3\'lü + 5\'li. Parlak, mutlu.',min:'<b>Minör</b> = kök + küçük 3\'lü + 5\'li. Hüzünlü, karanlık.',
+      '5':'<b>Power chord</b> = sadece kök + 5\'li. 3\'lü olmadığı için ne mutlu ne hüzünlü; güçlü ve boş. Rock\'ın temel sesi.',
+      '7':'<b>Dominant 7\'li</b> = majör + küçük 7\'li. Gergin, çözülmek isteyen; blues\'un sesi.', m7:'<b>Minör 7\'li</b> = minör + küçük 7\'li. Yumuşak, caz ve soul\'da sık.',
+      sus2:'<b>Sus2</b>: 3\'lü yerine 2\'li. Açık, havada.', sus4:'<b>Sus4</b>: 3\'lü yerine 4\'lü. Askıda, majöre çözülmek ister.'};
+    return `<p>${uniq(L.set).map(q=>d[q]).join('</p><p>')}</p>`+TIP('Çal bölümünde istenen akoru basıp bir kez tıngırdat, sesi sönene kadar bekle. Mikrofon akorun karakterini dinler.')+chordFigs(uniq(L.set).flatMap(q=>PLAY_CHORDS[q].slice(0,3))); },
+  rhythm:L=>{ const r=RHY[L.r]; const t={r1:'Her vuruş bir <b>dörtlük</b>. Vuruşu ikiye bölersen <b>sekizlik</b> olur: "1 ve 2 ve 3 ve 4 ve".',
+      r2:'Vuruşu dörde böl: "1 e ve a 2 e ve a". Bunlar <b>onaltılık</b>.',r3:'<b>Noktalı nota</b> kendi süresinin yarısı kadar uzar. Noktalı sekizlik + onaltılık: uzun–kısa, dörtnala gibi.',
+      r4:'<b>Senkop</b>: vurgu vuruşun kendisine değil arasına ("ve"ye) düşer. Ayağını vuruşta tut, eline arada çaldır.',
+      r5:'<b>Triole</b>: vuruşu üçe bölmek. <b>Shuffle</b>: triolenin 1. ve 3. parçası, yani "uzun–kısa" sallantılı ritim; blues\'un yürüyüşü.',
+      r6:'Tıngırtmada el hiç durmaz: vuruşlarda <b>aşağı ↓</b>, "ve"lerde <b>yukarı ↑</b> iner kalkar. Çalmadığın yerlerde de el havada sallanmaya devam eder.'}[L.r];
+    return `<p>${t}</p>`+TIP('Önce 4 tık sayım gelir, sonra bir ölçü boyunca tek bir teli (ya da susturulmuş telleri) kalıba göre çal. Telefonu gitara yakın tut.')+gridHTML(r.p[0],r.sub,{strum:r.strum}); },
+  degree:L=>`<p>Her ton bir "ev"dir. Gamın notaları bu eve göre numaralanır: <b>1</b> ev (kök), <b>5</b> sağlam, <b>3</b> tonun rengi, <b>7</b> eve dönmek isteyen gergin nota, <b>4</b> asılı kalan nota.</p>`+TIP('Önce tonu kuran kısa bir akor dizisi çalar, sonra tek nota. Notayı tona göre hisset: eve yakın mı, gergin mi?'),
+  bass:()=>`<p>Bir şarkının akorlarını çıkarmanın kısa yolu <b>bas hattı</b>. Bas çoğu zaman akorun kökünü çalar. Önce bas notasını bul, sonra üstündeki akorun majör mü minör mü olduğuna karar ver.</p>`+TIP('Dinle bölümünde bas yürüyüşünü derece olarak seçeceksin; çal bölümünde duyduğun bas notasını gitarda bulacaksın.'),
+  melody:L=>`<p>Bu derste <b>${L.tunes.map(t=>PD[t].n).join(' ve ')}</b> var. Ezgiyi cümle cümle dinle, sonra gitarda bul.</p>`+TIP('İlk nota sana söylenir. Sonrakini bulmak için aralık düşün: yukarı mı aşağı mı, kaç perde? Mırıldanmak çok işe yarar.'),
+  prog:L=>`<p>Akorlar tondaki derecelerine göre Roma rakamıyla yazılır: büyük harf majör (I, IV, V), küçük harf minör (ii, vi). ${L.minor?'Minör tonda <b>i</b> ev, <b>V</b> (majör) eve çeken akordur.':'<b>I</b> ev, <b>V</b> eve çeker, <b>IV</b> evden uzaklaştırır, <b>vi</b> hüzünlü bir kardeştir.'}</p>`+
+    TIP(`Bu derste ton: <b>${keyName(L.key,L.minor)}</b>. Akorlar: `+uniq(L.pool.flat()).map(r=>`${r} = ${rom(L.key,r,L.minor).name}`).join(', '))+chordFigs(uniq(L.pool.flat()).map(r=>rom(L.key,r,L.minor).name)),
+  ctone:()=>`<p>Bir melodiye akor yazarken ilk soru: <b>melodinin notası akorun içinde mi?</b> Akor tonları (kök, 3\'lü, 5\'li) akorla kaynaşır; akor dışı notalar gerginlik yaratır ve genelde bir sonraki notaya geçiştir.</p>`+TIP('Vurgulu vuruştaki (1. ve 3. vuruş) uzun notalar genelde akor tonudur. Akoru seçerken onlara bak.'),
+  harm:L=>`<p>Ölçüdeki melodiyi dinle. Vurgulu vuruşlardaki notalar hangi akorun tonları? O akor ölçüye oturur.</p>`+TIP(`Ton: <b>${keyName(L.key,L.minor)}</b>. Seçenekler: `+L.set.map(r=>`${r} = ${rom(L.key,r,L.minor).name} (${rom(L.key,r,L.minor).pcs.map(p=>PC[p]).join('–')})`).join(', ')+'. Emin değilsen "akorla dene" butonlarıyla her seçeneği melodiyle birlikte dinle.')+chordFigs(L.set.map(r=>rom(L.key,r,L.minor).name)),
+  harmSong:()=>`<p>Ode to Joy\'u Do majörde ölçü ölçü armonize edeceksin. Her ölçüde ya <b>C (I)</b> ya <b>G (V)</b> var; birkaç yerde <b>F (IV)</b> ya da <b>Am (vi)</b> da çalışır, ama asıl seçenek I ve V.</p>`+chordFigs(['C','G','F','Am']),
+  pdeg:()=>`<p><b>Minör pentatonik</b> beş notalı bir gamdır: 1, b3, 4, 5, b7. La minör pentatonik: <b>La Do Re Mi Sol</b>. Rock ve blues sololarının büyük kısmı bu beş notadan oluşur.</p>`+TIP('Önce kök (La) çalar, sonra bir nota. Hangi derece olduğunu seç. 1 ev, 5 sağlam, b3 hüzünlü, b7 bluesy, 4 asılı.'),
+  pbox:L=>{ const bs = L.boxes||[L.box]; return `<p>Pentatonik gam sapta beş <b>kutu</b>ya bölünür. Her kutuda her telde iki nota vardır; el kutunun içinde kalır.</p>`+TIP('Kutuyu kalın telden ince tele, aşağıdan yukarı çal. Kırmızı noktalar kök (La).')+bs.map(b=>`<div class="board">${boardSVG({frets:17, box:PENTA_BOX[b], marks:boxNotes(b,A_MIN_PENTA).map(n=>({s:n.s,f:n.f,c:pcOf(n.m)===9?'#ff6b57':'#e8c170',t:PCL[pcOf(n.m)]}))})}</div>`).join(''); },
+  pblues:()=>`<p><b>Blues gamı</b> = minör pentatonik + <b>b5</b>. La\'da b5 notası <b>Re#</b>. Bu nota tek başına durmaz; 4 ile 5 arasında geçiş yapar ve soloya o tanıdık blues hüznünü verir.</p><div class="board">${boardSVG({frets:12, box:[5,8], marks:boxNotes(0,BLUES).map(n=>({s:n.s,f:n.f,c:pcOf(n.m)===3?'#3ddc84':(pcOf(n.m)===9?'#ff6b57':'#e8c170'),t:PCL[pcOf(n.m)]}))})}</div>`,
+  plick:()=>`<p>Sololar kısa cümlelerden (<b>lick</b>) oluşur. Bu derste 1. kutuda kısa lickleri dinleyip geri çalacaksın. Bu, gerçek bir solo çıkarmanın birebir egzersizi.</p>`+TIP('İlk nota söylenir. Lick hep 1. kutunun içinde kalır, yani kutuyu bilirsen sonraki notalar oradan biridir.'),
+  slash:()=>`<p><b>Slash akor</b> (C/E gibi): üstte C akoru, basta Mi. Akor aynı kalır ama bas değişince renk değişir; bas hatları akorlar arasında yumuşak yürür.</p>`+TIP('Dinle bölümünde basın hangi nota olduğunu seç. Çal bölümünde duyduğun bas notasını gitarda bul.'),
 };
-function intIntro(L){
-  const parts = L.set.filter((v,i,a)=>a.indexOf(v)===i).map(k=>`<b>${INTERVALS[k].n}</b> = ${INTERVALS[k].f} perde`).join(' · ');
-  const base = `<p>Aralık, iki nota arasındaki mesafedir. Gitarda bunu perde sayarak ölçersin: aynı telde 1 perde = yarım ses.</p><p>${parts}</p>`;
-  const tips = {
-    'u2l1':'<p class="tip">Yarım ses gergin, birbirine sürtünen bir sestir. Tam ses daha rahat, bir basamak çıkmak gibi.</p>',
-    'u2l2':'<p class="tip">5\'li güçlü ve boş duyulur; power chord\'lar sadece kök + 5\'liden oluşur. Oktavda iki nota neredeyse kaynaşır.</p>',
-    'u2l3':'<p class="tip">Büyük 3\'lü parlak, küçük 3\'lü hüzünlü. Majör akoru minörden ayıran tek nota budur.</p>',
-    'u2l4':'<p class="tip">4\'lü "açık, bir şey başlıyor" hissi verir. 5\'liyle karıştırma: 4\'lü bir perde daha kısa.</p>',
-    'u2l5':'<p class="tip">Büyük 6\'lı geniş ve tatlı, küçük 6\'lı daha karanlık. 2\'li ise tek basamaklık adım.</p>',
-    'u2l6':'<p class="tip">Büyük 7\'li oktava çok yakın, gergin. Küçük 7\'li blues ve rock\'ta "dominant" sesin parçası.</p>',
-    'u2l7':'<p class="tip">Aynı aralıklar, ama ikinci nota bu sefer <b>aşağıda</b>. Kök yine ilk çalan nota.</p>',
-  };
-  return base + (tips[L.id]||'');
-}
 
 /* ================= İlerleme kaydı ================= */
 const KEY='gitarKulagi.v1';
@@ -345,9 +609,10 @@ document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',(
 function renderHome(){
   $('heroBoard').innerHTML = new DOMParser().parseFromString(boardSVG({small:true, marks:[{s:5,f:3,t:'G'},{s:4,f:2,t:'B'},{s:3,f:0,t:'D'},{s:0,f:3,t:'G'},{s:1,f:0,t:'B'},{s:2,f:0,t:'G'}]}),'image/svg+xml').documentElement.innerHTML;
   let gi = 0;
+  const firstOpen = ALL.findIndex((L,i)=>unlocked(i) && !progress[L.id]?.done);
   $('units').innerHTML = UNITS.map(u=>`<div class="unit"><h3>${u.title}</h3><p class="dim">${u.desc}</p>${u.lessons.map(L=>{
     const i = gi++, p = progress[L.id], open = unlocked(i);
-    return `<button class="lesson ${p?.done?'done':''} ${open?'':'locked'}" data-i="${i}" ${open?'':'aria-disabled="true"'}>
+    return `<button class="lesson ${p?.done?'done':''} ${open?'':'locked'}" data-i="${i}" ${i===firstOpen?'id="nextLesson"':''}>
       <span class="num">${p?.done?'✓':(open?i+1:'🔒')}</span><span class="t">${L.t}<small>${L.s}</small></span>
       ${p?.best!=null?`<span class="score">${p.best}%</span>`:''}</button>`;}).join('')}</div>`).join('');
   $('units').querySelectorAll('.lesson').forEach(b=>b.addEventListener('click',()=>{
@@ -377,15 +642,13 @@ async function openTuner(){
     if(!info.midi){ if(performance.now()-lastSeen>900){ $('tNote').textContent='–'; $('tName').textContent='Bir teli çal'; $('tCents').textContent=''; drawMeter(null); markString(null); } return; }
     lastSeen=performance.now();
     const f = info.f;
-    // en yakın tel
     let best=0, bd=1e9; TUNE.forEach((m,i)=>{ const d=Math.abs(12*Math.log2(f/hz(m))); if(d<bd){bd=d;best=i;} });
-    const target = TUNE[best];
-    let cents = 1200*Math.log2(f/hz(target));
-    if(Math.abs(cents)>250) cents = info.cents; // tellerden uzaksa kromatik
+    const target = TUNE[best], near = Math.abs(1200*Math.log2(f/hz(target)))<=250;
+    const cents = near ? 1200*Math.log2(f/hz(target)) : info.cents;
     smooth = smooth==null ? cents : smooth*0.75 + cents*0.25;
-    const shownMidi = Math.abs(1200*Math.log2(f/hz(target)))<=250 ? target : info.midi;
-    $('tNote').innerHTML = esc(PCL[pcOf(shownMidi)]);
-    $('tName').textContent = `${PC[pcOf(shownMidi)]} · ${Math.abs(1200*Math.log2(f/hz(target)))<=250 ? (6-best)+'. tel' : 'kromatik'}`;
+    const shownMidi = near ? target : info.midi;
+    $('tNote').textContent = PCL[pcOf(shownMidi)];
+    $('tName').textContent = `${PC[pcOf(shownMidi)]} · ${near ? (6-best)+'. tel' : 'kromatik'}`;
     const ok = Math.abs(smooth)<=5;
     $('tCents').textContent = ok ? 'Akortlu ✓' : (smooth<0 ? `${Math.round(-smooth)} cent pes — sıkıştır` : `${Math.round(smooth)} cent tiz — gevşet`);
     $('tCents').className = 'tcents' + (ok?' ok':'');
@@ -396,14 +659,186 @@ async function openTuner(){
 }
 function markString(i, ok){ $('tStrings').querySelectorAll('button').forEach((b,k)=>{ b.classList.toggle('on', k===i && !ok); b.classList.toggle('ok', k===i && !!ok); }); }
 function drawMeter(c, ok){
-  const cx=150, cy=120, R=100;
-  let s='';
-  for(let v=-50; v<=50; v+=10){ const a=(v/50)*Math.PI/3; const x1=cx+Math.sin(a)*R, y1=cy-Math.cos(a)*R, x2=cx+Math.sin(a)*(R-(v%50===0?18:10)), y2=cy-Math.cos(a)*(R-(v%50===0?18:10));
-    s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${v===0?'#3ddc84':'#c9b49a'}" stroke-width="${v===0?4:2}"/>`; }
+  const cx=150, cy=120, R=100; let s='';
+  for(let v=-50; v<=50; v+=10){ const a=(v/50)*Math.PI/3, l=v%50===0?18:10;
+    s+=`<line x1="${cx+Math.sin(a)*R}" y1="${cy-Math.cos(a)*R}" x2="${cx+Math.sin(a)*(R-l)}" y2="${cy-Math.cos(a)*(R-l)}" stroke="${v===0?'#3ddc84':'#c9b49a'}" stroke-width="${v===0?4:2}"/>`; }
   s+=`<text x="${cx-R*0.9}" y="${cy+4}" fill="#c9b49a" font-size="12">pes</text><text x="${cx+R*0.9}" y="${cy+4}" fill="#c9b49a" font-size="12" text-anchor="end">tiz</text>`;
   if(c!=null){ const a=Math.max(-1,Math.min(1,c/50))*Math.PI/3; s+=`<line x1="${cx}" y1="${cy}" x2="${cx+Math.sin(a)*(R-6)}" y2="${cy-Math.cos(a)*(R-6)}" stroke="${ok?'#3ddc84':'#e8c170'}" stroke-width="5" stroke-linecap="round"/>`; }
   s+=`<circle cx="${cx}" cy="${cy}" r="8" fill="#e8c170"/>`;
   $('tMeter').innerHTML = s;
+}
+
+/* ================= Soru üreticiler =================
+   Dinle soruları: {prompt, sub, play, choices:[{label|html, ok, tryPlay}], board, autoplay, gridChoices}
+   Çal soruları: mode 'note' {target} | 'seq' {targets, labels} | 'chord' {seq:[ch], cands} | 'rhythm' {pat, sub, bpm} */
+const G = {};
+
+G.open = {
+  listen(){ const s=rint(0,5); return {prompt:'Hangi boş tel çaldı?', play:()=>playNote(OPEN[s],0,1.8), autoplay:true,
+    choices:OPEN.map((m,k)=>({label:`${STR_NAME[k]} · ${PCL[pcOf(m)]}`, ok:k===s}))}; },
+  play(){ const s=rint(0,5); return {mode:'note', prompt:`${STR_NAME[s]}i boş çal`, sub:`Bu tel: ${nn(OPEN[s])}`, target:pcOf(OPEN[s]), reveal:[{s,f:0,c:'#3ddc84'}]}; },
+};
+G.string = {
+  listen(L){ const s = rnd(L.strings); const pool=[]; for(let f=0;f<=12;f++) if(NATURAL.includes(pcOf(OPEN[s]+f))) pool.push(f);
+    const f=rnd(pool), pc=pcOf(OPEN[s]+f), others=shuffle(NATURAL.filter(x=>x!==pc)).slice(0,3);
+    return {prompt:'İşaretli nota hangisi?', sub:`${STR_NAME[s]}, ${f}. perde`, board:[{s,f}], choices:shuffle([pc,...others]).map(x=>({label:`${PC[x]} (${PCL[x]})`, ok:x===pc})), reveal:[{s,f,c:'#3ddc84',t:PCL[pc]}]}; },
+  play(L){ const s=rnd(L.strings), pc=rnd(NATURAL); const fs=[]; for(let f=0;f<=12;f++) if(pcOf(OPEN[s]+f)===pc) fs.push({s,f,c:'#3ddc84',t:PCL[pc]});
+    return {mode:'note', prompt:`${STR_NAME[s]}de ${PC[pc]} (${PCL[pc]}) çal`, sub:'Sapta bul ve çal', target:pc, reveal:fs}; },
+};
+G.any = {
+  listen(){ const s=rint(0,5), f=rint(0,12), pc=pcOf(OPEN[s]+f), others=shuffle([...Array(12).keys()].filter(x=>x!==pc)).slice(0,3);
+    return {prompt:'İşaretli nota hangisi?', sub:`${STR_NAME[s]}, ${f}. perde`, board:[{s,f}], choices:shuffle([pc,...others]).map(x=>({label:`${PC[x]} (${PCL[x]})`, ok:x===pc})), reveal:[{s,f,c:'#3ddc84',t:PCL[pc]}]}; },
+  play(){ const pc=rint(0,11); return {mode:'note', prompt:`${PC[pc]} (${PCL[pc]}) çal`, sub:'Herhangi bir telde, herhangi bir oktavda', target:pc, reveal:positionsOf(pc)}; },
+};
+G.int = {
+  listen(L){ const k=rnd(L.set), root=rint(52,61), notes = L.down?[root+12,root+12-k]:[root,root+k];
+    return {prompt: L.down?'İnen aralık hangisi?':'Hangi aralık?', sub:'İki nota sırayla çalar', play:()=>playSeq(notes,0.75,1.0), autoplay:true, choices:uniq(L.set).map(x=>({label:INTERVALS[x].n, ok:x===k}))}; },
+  play(L){ const k=rnd(L.set), s=L.down?rint(0,3):rint(2,5), f=L.down?rint(5,10):rint(0,5), root=OPEN[s]+f, tgt=L.down?root-k:root+k;
+    const pos=[]; for(let ss=0;ss<6;ss++){ const ff=tgt-OPEN[ss]; if(ff>=0&&ff<=12&&Math.abs(ff-f)<=5) pos.push({s:ss,f:ff,c:'#3ddc84',t:PCL[pcOf(tgt)]}); }
+    return {mode:'note', prompt: L.down?`Kökün ${INTERVALS[k].acc} aşağıda çal`:`Kökün ${INTERVALS[k].acc} çal`,
+      sub:`Kök: ${nn(root)} · ${STR_NAME[s]}, ${f}. perde (${INTERVALS[k].f} perde ${L.down?'aşağı':'yukarı'})`, target:pcOf(tgt), board:[{s,f,c:'#e8c170',t:'K'}], playRoot:()=>playNote(root,0,1.2), reveal:pos}; },
+};
+G.qual = {
+  listen(L){ const q=rnd(L.set), r=rint(0,11), c=CH(r,q);
+    return {prompt:'Bu akor ne tür?', sub:'Akoru dinle, karakterine karar ver', play:()=>strum(c,0,1.8,0.55), autoplay:true, choices:uniq(L.set).map(x=>({label:QUAL[x].n, ok:x===q})), after:`Bu bir ${c.name} akoruydu.`}; },
+  play(L){ const q=rnd(L.set), name=rnd(PLAY_CHORDS[q]), c=nameToChord(name);
+    const cands = uniq(L.set).map(x=>CH(c.root,x));
+    return {mode:'chord', prompt:`${name} akorunu çal`, sub:`${QUAL[q].n} · bir kez tıngırdat ve bekle`, seq:[c], cands:()=>cands, hint:chordFigs([name])}; },
+};
+G.rhythm = {
+  listen(L){ const r=RHY[L.r], pat=rnd(r.p), opts=shuffle([pat,...shuffle(r.p.filter(p=>p!==pat)).slice(0,2)]);
+    return {prompt:'Hangi ritim çaldı?', sub:`${r.bpm} BPM · önce 4 tık sayım`, play:()=>playRhythm(pat,r.sub,r.bpm), autoplay:true, gridChoices:true,
+      choices:opts.map(p=>({html:gridHTML(p,r.sub,{strum:r.strum}), ok:p===pat}))}; },
+  play(L){ const r=RHY[L.r], pat=rnd(r.p);
+    return {mode:'rhythm', prompt:'Bu ritmi çal', sub:`4 tık sayımdan sonra bir ölçü · ${r.bpm} BPM`, pat, sub_:r.sub, bpm:r.bpm, strum:r.strum}; },
+};
+G.degree = {
+  pick(L){ const key=rnd(L.keys), minor = L.mixMinor ? Math.random()<0.4 : !!L.minor; const scale=minor?MINOR:MAJOR; const d=rnd(L.set); return {key, minor, d, pc:pcOf(key+scale[d-1])}; },
+  listen(L){ const {key,minor,d,pc}=G.degree.pick(L); const note=60+pcOf(pc-0); const m = note>67?note-12:note;
+    return {prompt:'Bu nota tonun kaçıncı derecesi?', sub:`Ton: ${keyName(key,minor)}`, play:()=>{ const t=playCadence(key,minor); playNote(m,t+0.3,1.4); }, autoplay:true,
+      choices:uniq(L.set).map(x=>({label:`${x}. derece`, ok:x===d})), after:`Nota: ${PC[pc]}`}; },
+  play(L){ const {key,minor,d,pc}=G.degree.pick(L);
+    return {mode:'note', prompt:`Bu tonun ${d}. derecesini çal`, sub:`Ton: ${keyName(key,minor)} · önce tonu duyacaksın`, target:pc, playRoot:()=>playCadence(key,minor), autoRoot:true, reveal:positionsOf(pc,12)}; },
+};
+G.bass = {
+  listen(){ const key=rnd([0,7,2,9]); const pool=[['I','IV','V','I'],['I','vi','IV','V'],['I','V','vi','IV'],['vi','IV','I','V'],['I','IV','I','V']];
+    const seq=rnd(pool), deg={I:1,ii:2,iii:3,IV:4,V:5,vi:6}; const lbl=s=>s.map(r=>deg[r]).join(' – ');
+    const notes=seq.map(r=>{ const c=rom(key,r); let m=36+c.root; if(m<40) m+=12; return m; });
+    const opts=shuffle([seq,...shuffle(pool.filter(p=>p!==seq)).slice(0,2)]);
+    return {prompt:'Bas hangi dereceleri çaldı?', sub:`Ton: ${keyName(key,false)} · bas notalarını dinle`, play:()=>{ const t=playCadence(key); notes.forEach((n,i)=>playNote(n,t+0.4+i*0.8,0.75)); }, autoplay:true,
+      choices:opts.map(s=>({label:lbl(s), ok:s===seq})), after:'Akorlar: '+seq.map(r=>rom(key,r).name).join(' – ')}; },
+  play(){ const m=rint(40,52);
+    return {mode:'note', prompt:'Duyduğun bas notasını çal', sub:'Kalın tellerde ara', target:pcOf(m), playRoot:()=>playNote(m,0,1.6), autoRoot:true, reveal:positionsOf(pcOf(m),7).filter(p=>p.s>=3)}; },
+};
+G.melody = {
+  phrase(L){ const t=rnd(L.tunes); const ph=PD[t].ph; const i=rint(0,ph.length-1); return {tune:PD[t], notes:ph[i], idx:i}; },
+  listen(L){ const {tune,notes,idx}=G.melody.phrase(L);
+    const wrong = () => { const w=notes.slice(); const j=rint(1,w.length-1); w[j]+= rnd([-2,-1,1,2]); return w; };
+    let opts=[notes, wrong(), wrong()]; const key=o=>o.join(','); opts=opts.filter((o,i)=>opts.findIndex(p=>key(p)===key(o))===i);
+    while(opts.length<3) opts.push(wrong());
+    return {prompt:'Bu cümlenin notaları hangisi?', sub:`${tune.n} · ${idx+1}. cümle`, play:()=>playSeq(notes,0.45,0.5), autoplay:true,
+      choices:shuffle(opts).map(o=>({label:o.map(m=>PC[pcOf(m)]).join(' '), ok:o===notes}))}; },
+  play(L){ const {tune,notes,idx}=G.melody.phrase(L);
+    return {mode:'seq', prompt:'Bu cümleyi çal', sub:`${tune.n} · ilk nota: ${nn(notes[0])}`, targets:notes.map(pcOf), playRoot:()=>playSeq(notes,0.45,0.5), autoRoot:true,
+      board:positionsOf(pcOf(notes[0]),7).slice(0,3).map(p=>({...p,c:'#e8c170'})), reveal:notes.map(m=>positionsOf(pcOf(m),7)[0]).filter(Boolean)}; },
+};
+G.prog = {
+  listen(L){ const seq=rnd(L.pool), chords=seq.map(r=>rom(L.key,r,L.minor)); const opts=shuffle([seq,...shuffle(L.pool.filter(p=>p!==seq)).slice(0,2)]);
+    return {prompt:'Hangi akor yürüyüşü?', sub:`Ton: ${keyName(L.key,L.minor)}`, play:()=>playChords(chords,1.1), autoplay:true,
+      choices:opts.map(s=>({label:s.join(' – '), ok:s===seq})), after:'Akorlar: '+chords.map(c=>c.name).join(' – ')}; },
+  play(L){ const seq=rnd(L.pool), chords=seq.map(r=>rom(L.key,r,L.minor)); const cands=uniq(L.pool.flat()).map(r=>rom(L.key,r,L.minor));
+    return {mode:'chord', prompt:'Duyduğun yürüyüşü çal', sub:`Ton: ${keyName(L.key,L.minor)} · ${seq.join(' – ')}`, seq:chords, cands:()=>cands,
+      playRoot:()=>playChords(chords,1.1), autoRoot:true, hint:chordFigs(cands.map(c=>c.name)), showNames:false}; },
+};
+G.ctone = {
+  listen(){ const key=rnd([0,7,2]); const c=rom(key,rnd(['I','IV','V','vi'])); const isTone=Math.random()<0.5;
+    const pool = MAJOR.map(i=>pcOf(key+i)).filter(p=>isTone?c.pcs.includes(p):!c.pcs.includes(p)); const pc=rnd(pool); const m=60+pc>71?48+pc:60+pc;
+    return {prompt:'Bu nota akorun tonu mu?', sub:`Akor: ${c.name}`, play:()=>{ strum(c,0,1.6,0.4); playNote(m,0.9,1.2,0.9); }, autoplay:true,
+      choices:[{label:'Akor tonu (kaynaşıyor)', ok:isTone},{label:'Akor dışı (gerginlik var)', ok:!isTone}], after:`${c.name} = ${c.pcs.map(p=>PC[p]).join(' – ')}; nota ${PC[pc]}`}; },
+  play(){ const c=rom(rnd([0,7,2]),rnd(['I','IV','V','vi'])); const role=rint(0,2); const nm=['kökünü','3\'lüsünü','5\'lisini'][role];
+    return {mode:'note', prompt:`${c.name} akorunun ${nm} çal`, sub:'Önce akoru duyacaksın', target:c.pcs[role], playRoot:()=>strum(c,0,1.6,0.5), autoRoot:true, reveal:positionsOf(c.pcs[role],7)}; },
+};
+G.harm = {
+  bar(L){ const r=rnd(L.set), c=rom(L.key,r,L.minor); const scale=(L.minor?[0,2,3,5,7,8,11]:MAJOR).map(i=>pcOf(L.key+i));
+    // 1. ve 3. vuruş akor tonu, 2. ve 4. vuruş komşu nota; diğer seçeneklerle karışmasın
+    for(let tries=0;tries<40;tries++){
+      const a=rnd(c.pcs), b=rnd(c.pcs.filter(p=>p!==a));
+      const others=L.set.filter(x=>x!==r).map(x=>rom(L.key,x,L.minor));
+      if(others.some(o=>o.pcs.includes(a)&&o.pcs.includes(b))) continue;
+      const pass = p => { const i=scale.indexOf(p); return scale[(i+rnd([1,6]))%7]; };
+      const pcs=[a,pass(a),b,pass(b)];
+      const mids=[]; let prev=64; pcs.forEach(p=>{ let m=60+p; while(m-prev>6) m-=12; while(prev-m>6) m+=12; mids.push(m); prev=m; });
+      return {r, c, mids};
+    }
+    const a=c.pcs[0], b=c.pcs[1]; return {r,c,mids:[60+a,60+a,60+b,60+b]};
+  },
+  listen(L){ const {r,c,mids}=G.harm.bar(L);
+    return {prompt:'Bu ölçüye hangi akor oturur?', sub:`Ton: ${keyName(L.key,L.minor)}`, play:()=>playSeq(mids,0.5,0.55), autoplay:true,
+      choices:L.set.map(x=>{ const cc=rom(L.key,x,L.minor); return {label:`${x} · ${cc.name}`, ok:x===r, tryPlay:()=>{ strum(cc,0,2.0,0.35); playSeq(mids,0.5,0.55); }}; }), after:`Vurgulu notalar ${PC[pcOf(mids[0])]} ve ${PC[pcOf(mids[2])]}: ${c.name} akorunun tonları.`}; },
+  play(L){ const {r,c,mids}=G.harm.bar(L); const cands=L.set.map(x=>rom(L.key,x,L.minor));
+    return {mode:'chord', prompt:'Bu ölçünün akorunu çal', sub:`Ton: ${keyName(L.key,L.minor)} · melodiyi dinle, oturan akoru tıngırdat`, seq:[c], cands:()=>cands,
+      playRoot:()=>playSeq(mids,0.5,0.55), autoRoot:true, hint:chordFigs(cands.map(x=>x.name)), showNames:false}; },
+};
+const ODE_BARS = [[[64,64,65,67],'I'],[[67,65,64,62],'V'],[[60,60,62,64],'I'],[[64,62,62],'V'],[[64,64,65,67],'I'],[[67,65,64,62],'V'],[[60,60,62,64],'I'],[[62,60,60],'I']];
+G.harmSong = {
+  listen(){ const i=rint(0,ODE_BARS.length-1), [mids,r]=ODE_BARS[i]; const set=['I','IV','V','vi'];
+    return {prompt:`Ode to Joy, ${i+1}. ölçü: hangi akor?`, sub:'Ton: Do majör', play:()=>playSeq(mids,0.5,0.55), autoplay:true,
+      choices:set.map(x=>{ const cc=rom(0,x); return {label:`${x} · ${cc.name}`, ok:x===r, tryPlay:()=>{ strum(cc,0,2,0.35); playSeq(mids,0.5,0.55); }}; })}; },
+  play(){ const i=rint(0,ODE_BARS.length-1), [mids,r]=ODE_BARS[i]; const cands=['I','IV','V','vi'].map(x=>rom(0,x));
+    return {mode:'chord', prompt:`Ode to Joy, ${i+1}. ölçünün akorunu çal`, sub:'Ton: Do majör', seq:[rom(0,r)], cands:()=>cands, playRoot:()=>playSeq(mids,0.5,0.55), autoRoot:true, hint:chordFigs(['C','F','G','Am']), showNames:false}; },
+};
+const PDEG = {9:'1 (kök)',0:'b3',2:'4',4:'5',7:'b7'};
+G.pdeg = {
+  listen(){ const pc=rnd(A_MIN_PENTA); let m=57+pcOf(pc-9);
+    return {prompt:'Bu nota pentatoniğin hangi derecesi?', sub:'Önce kök (La) çalar', play:()=>{ playNote(45,0,1.0); playNote(57,0,1.0); playNote(m,1.1,1.3); }, autoplay:true,
+      choices:A_MIN_PENTA.map(p=>({label:PDEG[p], ok:p===pc})), after:`Nota: ${PC[pc]}`}; },
+  play(){ const pc=rnd(A_MIN_PENTA.filter(p=>p!==9)); return {mode:'note', prompt:`La minör pentatoniğin ${PDEG[pc]} derecesini çal`, sub:'Kök: La (5. perde, 6. tel)', target:pc,
+    playRoot:()=>playNote(45,0,1.2), board:[{s:5,f:5,c:'#ff6b57',t:'A'}], reveal:boxNotes(0,A_MIN_PENTA).filter(n=>pcOf(n.m)===pc).map(n=>({s:n.s,f:n.f,c:'#3ddc84',t:PCL[pc]}))}; },
+};
+function boxSegment(box, pcs){ const notes=boxNotes(box,pcs); const len=rint(4,6); const st=rint(0,notes.length-len); let seg=notes.slice(st,st+len); if(Math.random()<0.4) seg=seg.reverse(); return seg; }
+G.pbox = {
+  listen(L){ const box=rnd(L.boxes||[L.box]); const seg=boxSegment(box,A_MIN_PENTA); const mids=seg.map(n=>n.m);
+    const wrong=()=>{ const w=mids.slice(); const j=rint(1,w.length-1); w[j]+=rnd([-1,1,-2,2]); return w; };
+    let opts=[mids,wrong(),wrong()];
+    return {prompt:'Hangi dizi çaldı?', sub:`${box+1}. kutu`, play:()=>playSeq(mids,0.32,0.38), autoplay:true,
+      choices:shuffle(opts).map(o=>({label:o.map(m=>PC[pcOf(m)]).join(' '), ok:o===mids}))}; },
+  play(L){ const box=rnd(L.boxes||[L.box]); const seg=boxSegment(box,A_MIN_PENTA);
+    return {mode:'seq', prompt:`${box+1}. kutudan bu diziyi çal`, sub:`İlk nota: ${nn(seg[0].m)} (${STR_NAME[seg[0].s]}, ${seg[0].f}. perde)`, targets:seg.map(n=>pcOf(n.m)), labels:seg.map(n=>PC[pcOf(n.m)]),
+      frets:17, box:PENTA_BOX[box], board:boxNotes(box,A_MIN_PENTA).map(n=>({s:n.s,f:n.f,c:'#6b4a36'})).concat([{s:seg[0].s,f:seg[0].f,c:'#e8c170',t:'1'}]),
+      reveal:seg.map((n,i)=>({s:n.s,f:n.f,c:'#3ddc84',t:String(i+1)}))}; },
+};
+G.pblues = {
+  listen(){ const has=Math.random()<0.5; const notes=has?[69,72,74,75,76,74,72,69]:[69,72,74,76,74,72,69,67];
+    const base=rnd([0,-12]); return {prompt:'Bu lickte blues notası (b5) var mı?', sub:'La blues', play:()=>playSeq(notes.map(n=>n+base),0.28,0.33), autoplay:true,
+      choices:[{label:'Var', ok:has},{label:'Yok', ok:!has}]}; },
+  play(){ const segs=[[57,60,62,63,64],[64,63,62,60,57],[62,63,64,67],[69,67,64,63,62]]; const seg=rnd(segs);
+    return {mode:'seq', prompt:'Bu blues lickini çal', sub:`İlk nota: ${nn(seg[0])} · 1. kutu`, targets:seg.map(pcOf), labels:seg.map(m=>PC[pcOf(m)]), playRoot:()=>playSeq(seg,0.35,0.4), autoRoot:true,
+      frets:12, box:[5,8], board:boxNotes(0,BLUES).map(n=>({s:n.s,f:n.f,c:pcOf(n.m)===3?'#2f6b45':'#6b4a36'}))}; },
+};
+G.plick = {
+  lick(){ const notes=boxNotes(0,A_MIN_PENTA); let i=rint(2,notes.length-3); const len=rint(4,5); const out=[notes[i].m];
+    for(let k=1;k<len;k++){ i=Math.max(0,Math.min(notes.length-1,i+rnd([-2,-1,1,1,2]))); if(notes[i].m===out[out.length-1]) i=Math.min(notes.length-1,i+1); out.push(notes[i].m); }
+    return out; },
+  listen(){ const l=G.plick.lick(); const w=()=>{ const x=l.slice(); const j=rint(1,x.length-1); x[j]+=rnd([-2,2,-3,3]); return x; };
+    return {prompt:'Hangi lick çaldı?', sub:'1. kutu, La minör pentatonik', play:()=>playSeq(l,0.33,0.38), autoplay:true, choices:shuffle([l,w(),w()]).map(o=>({label:o.map(m=>PC[pcOf(m)]).join(' '), ok:o===l}))}; },
+  play(){ const l=G.plick.lick();
+    return {mode:'seq', prompt:'Licki dinle ve geri çal', sub:`İlk nota: ${nn(l[0])}`, targets:l.map(pcOf), playRoot:()=>playSeq(l,0.33,0.38), autoRoot:true,
+      frets:12, box:[5,8], board:boxNotes(0,A_MIN_PENTA).map(n=>({s:n.s,f:n.f,c:'#6b4a36'}))}; },
+};
+G.slash = {
+  listen(){ const opts=[['C',0],['C/E',4],['C/G',7]]; const [name,b]=rnd(opts); const bass = 36+b<40?48+b:36+b;
+    return {prompt:'Basta hangi nota var?', sub:'Üstte hep C akoru', play:()=>{ playNote(bass,0,1.8,0.9); [60,64,67,72].forEach((m,i)=>playNote(m,0.02+i*0.012,1.8,0.45)); }, autoplay:true,
+      choices:opts.map(([n])=>({label:n==='C'?'C (bas Do)':n==='C/E'?'C/E (bas Mi)':'C/G (bas Sol)', ok:n===name}))}; },
+  play(){ const opts=[0,4,7,9,2]; const b=rnd(opts); const bass=40+pcOf(b-4);
+    return {mode:'note', prompt:'Bu slash akorun basını çal', sub:'Üstte bir akor, altta bas · bası bul', target:pcOf(bass), playRoot:()=>{ playNote(bass,0,1.8,0.9); [60,64,67].forEach((m,i)=>playNote(m,0.02+i*0.012,1.8,0.4)); }, autoRoot:true, reveal:positionsOf(pcOf(bass),7).filter(p=>p.s>=3)}; },
+};
+
+/* ritim çalma ve kayıt */
+function playRhythm(pat, sub, bpm, countIn=true){
+  const beat=60/bpm, slot=beat/sub, t0 = countIn ? beat*4 : 0;
+  if(countIn) for(let i=0;i<4;i++) click(i*beat, i===0);
+  pat.forEach(k=>playNote(57, t0+k*slot, 0.18, 0.8, true));
+  return t0;
 }
 
 /* ================= Ders akışı ================= */
@@ -411,152 +846,211 @@ function openLesson(i){
   const L = ALL[i];
   show('lessonView');
   $('lTitle').textContent = `${i+1}. ${L.t}`;
-  const intro = L.kind==='int' ? intIntro(L) : INTRO[L.kind];
+  const intro = INTRO[L.kind](L);
   let ex = '';
   if(L.kind==='open') ex = `<div class="ex">${OPEN.map((m,s)=>`<button data-play="${m}">${STR_NAME[s]} · ${nn(m)}</button>`).join('')}</div>`;
-  if(L.kind==='int') ex = `<div class="ex">${L.set.filter((v,k,a)=>a.indexOf(v)===k).map(k=>ANCHORS[k]?`<button data-anchor="${k}">▶ ${INTERVALS[k].n}: ${ANCHORS[k].song}</button>`:`<button data-intv="${k}">▶ ${INTERVALS[k].n}</button>`).join('')}</div>`;
+  if(L.kind==='int') ex = `<div class="ex">${uniq(L.set).map(k=>ANCHORS[k]?`<button data-anchor="${k}">▶ ${INTERVALS[k].n}: ${ANCHORS[k].song}</button>`:`<button data-intv="${k}">▶ ${INTERVALS[k].n}</button>`).join('')}</div>`;
+  if(L.kind==='qual') ex = `<div class="ex">${uniq(L.set).map(q=>`<button data-qual="${q}">▶ ${QUAL[q].n}</button>`).join('')}</div>`;
+  if(L.kind==='rhythm') ex = `<div class="ex"><button data-rhy="1">▶ Örnek ritmi dinle</button></div>`;
+  if(L.kind==='melody') ex = `<div class="ex">${L.tunes.map(t=>`<button data-tune="${t}">▶ ${PD[t].n}</button>`).join('')}</div>`;
+  if(L.kind==='prog') ex = `<div class="ex">${L.pool.slice(0,3).map((s,k)=>`<button data-prog="${k}">▶ ${s.join(' – ')}</button>`).join('')}</div>`;
+  if(L.kind==='degree') ex = `<div class="ex"><button data-cad="1">▶ Tonu duy: ${keyName(L.keys[0],L.minor)}</button></div>`;
   const marks = L.kind==='string' ? L.strings.flatMap(s=>NATURAL.flatMap(pc=>{ const out=[]; for(let f=0;f<=12;f++) if(pcOf(OPEN[s]+f)===pc) out.push({s,f,t:PCL[pc]}); return out; })) : (L.kind==='open'?OPEN.map((m,s)=>({s,f:0,t:PCL[pcOf(m)]})):[]);
+  const [n1,n2] = nq(L);
+  const phaseName = listenName(L);
   $('lBody').innerHTML = `<div class="intro"><h2>${L.t}</h2>${intro}</div>${ex}
     ${marks.length?`<div class="board">${boardSVG({marks})}</div>`:''}
-    <button class="btn" id="startQ">Başla: önce ${L.kind==='int'?'dinle':'bul'}, sonra çal</button>
-    <p class="dim small" style="text-align:center">Her bölümde ${Q_PER_PHASE} soru. ${PASS} doğru yaparsan sonraki ders açılır.</p>`;
-  $('lBody').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playNote(+b.dataset.play,0,1.8));
-  $('lBody').querySelectorAll('[data-anchor]').forEach(b=>b.onclick=()=>playSeq(ANCHORS[+b.dataset.anchor].notes,0.45,0.5));
-  $('lBody').querySelectorAll('[data-intv]').forEach(b=>b.onclick=()=>playSeq([57,57+(+b.dataset.intv)],0.7,1.0));
+    <button class="btn" id="startQ">Başla: önce ${phaseName.toLowerCase()}, sonra çal</button>
+    <p class="dim small" style="text-align:center">${phaseName}: ${n1} soru · Çal: ${n2} soru. İkisinde de en az %80 doğru yaparsan sonraki ders açılır.</p>`;
+  const B = $('lBody');
+  B.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playNote(+b.dataset.play,0,1.8));
+  B.querySelectorAll('[data-anchor]').forEach(b=>b.onclick=()=>playSeq(ANCHORS[+b.dataset.anchor].notes,0.45,0.5));
+  B.querySelectorAll('[data-intv]').forEach(b=>b.onclick=()=>playSeq([57,57+(+b.dataset.intv)],0.7,1.0));
+  B.querySelectorAll('[data-qual]').forEach(b=>b.onclick=()=>strum(CH(9,b.dataset.qual),0,1.8,0.55));
+  B.querySelectorAll('[data-rhy]').forEach(b=>b.onclick=()=>{ const r=RHY[L.r]; playRhythm(r.p[0],r.sub,r.bpm); });
+  B.querySelectorAll('[data-tune]').forEach(b=>b.onclick=()=>playSeq(PD[b.dataset.tune].ph.slice(0,2).flat(),0.42,0.48));
+  B.querySelectorAll('[data-prog]').forEach(b=>b.onclick=()=>playChords(L.pool[+b.dataset.prog].map(r=>rom(L.key,r,L.minor)),1.1));
+  B.querySelectorAll('[data-cad]').forEach(b=>b.onclick=()=>playCadence(L.keys[0],L.minor));
   $('startQ').onclick = () => runPhase(i, 'listen', []);
 }
+const listenName = L => ['string','any'].includes(L.kind) ? 'Bul' : 'Dinle';
 
-/* --- soru üreticiler --- */
-function genListen(L){
-  if(L.kind==='open'){ const s=Math.floor(Math.random()*6); return {prompt:'Hangi boş tel çaldı?', sub:'Sesi tekrar dinlemek için butona bas', play:()=>playNote(OPEN[s],0,1.8),
-    choices:OPEN.map((m,k)=>({label:`${STR_NAME[k]} · ${PCL[pcOf(m)]}`, ok:k===s})), reveal:[{s,f:0,c:'#3ddc84'}]}; }
-  if(L.kind==='string' || L.kind==='any'){
-    const s = L.kind==='string' ? rnd(L.strings) : Math.floor(Math.random()*6);
-    const pool = []; for(let f=0;f<=12;f++){ const pc=pcOf(OPEN[s]+f); if(L.kind==='any'||NATURAL.includes(pc)) pool.push(f); }
-    const f = rnd(pool), pc = pcOf(OPEN[s]+f);
-    const others = shuffle((L.kind==='any'?[...Array(12).keys()]:NATURAL).filter(x=>x!==pc)).slice(0,3);
-    return {prompt:'İşaretli nota hangisi?', sub:`${STR_NAME[s]}, ${f}. perde`, board:[{s,f}], play:()=>playNote(OPEN[s]+f,0,1.4),
-      choices:shuffle([pc,...others]).map(x=>({label:`${PC[x]} (${PCL[x]})`, ok:x===pc})), reveal:[{s,f,c:'#3ddc84',t:PCL[pc]}]};
-  }
-  // aralık
-  const k = rnd(L.set), root = 52 + Math.floor(Math.random()*10);
-  const notes = L.down ? [root+12, root+12-k] : [root, root+k];
-  const opts = L.set.filter((v,j,a)=>a.indexOf(v)===j);
-  return {prompt: L.down ? 'İnen aralık hangisi?' : 'Hangi aralık?', sub:'İki nota sırayla çalar', play:()=>playSeq(notes,0.75,1.0),
-    choices: opts.map(x=>({label:INTERVALS[x].n, ok:x===k})), autoplay:true};
-}
-function genPlay(L){
-  if(L.kind==='open'){ const s=Math.floor(Math.random()*6); const pc=pcOf(OPEN[s]);
-    return {prompt:`${STR_NAME[s]}i boş çal`, sub:`Bu tel: ${nn(OPEN[s])}`, target:pc, reveal:[{s,f:0,c:'#3ddc84'}]}; }
-  if(L.kind==='string'){ const s=rnd(L.strings); const pc=rnd(NATURAL);
-    const fs=[]; for(let f=0;f<=12;f++) if(pcOf(OPEN[s]+f)===pc) fs.push(f);
-    return {prompt:`${STR_NAME[s]}de ${PC[pc]} (${PCL[pc]}) çal`, sub:'Sapta bul ve çal', target:pc, reveal:fs.map(f=>({s,f,c:'#3ddc84',t:PCL[pc]}))}; }
-  if(L.kind==='any'){ const pc=Math.floor(Math.random()*12);
-    const all=[]; for(let s=0;s<6;s++) for(let f=0;f<=12;f++) if(pcOf(OPEN[s]+f)===pc) all.push({s,f,c:'#3ddc84',t:PCL[pc]});
-    return {prompt:`${PC[pc]} (${PCL[pc]}) çal`, sub:'Herhangi bir telde, herhangi bir oktavda', target:pc, reveal:all}; }
-  // aralık: kökü göster ve çal, hedef aralığı istet
-  const k = rnd(L.set);
-  const s = L.down ? rnd([0,1,2,3]) : rnd([5,4,3,2]);
-  const f = L.down ? 5+Math.floor(Math.random()*6) : Math.floor(Math.random()*6);
-  const root = OPEN[s]+f, tgt = L.down ? root-k : root+k;
-  // hedefin aynı teldeki ya da yakın teldeki konumu
-  const pos=[]; for(let ss=0;ss<6;ss++){ const ff=tgt-OPEN[ss]; if(ff>=0&&ff<=12&&Math.abs(ff-f)<=5) pos.push({s:ss,f:ff,c:'#3ddc84',t:PCL[pcOf(tgt)]}); }
-  return {prompt: L.down ? `Kökün ${INTERVALS[k].acc} aşağıda çal` : `Kökün ${INTERVALS[k].acc} çal`,
-    sub:`Kök: ${nn(root)} · ${STR_NAME[s]}, ${f}. perde (${INTERVALS[k].f} perde ${L.down?'aşağı':'yukarı'})`, target:pcOf(tgt), board:[{s,f,c:'#e8c170',t:'K'}], playRoot:root, reveal:pos.length?pos:[{s,f:Math.max(0,Math.min(12,f+(L.down?-k:k))),c:'#3ddc84'}]};
-}
-
-/* --- bölüm çalıştırıcı --- */
 function runPhase(li, phase, prevResults){
-  const L = ALL[li];
+  const L = ALL[li], gen = G[L.kind];
+  const N = phase==='listen' ? nq(L)[0] : nq(L)[1];
   const results = [];
-  let qi = 0, q = null, answered = false, firstTry = true, wrongShown = false, qStart = 0;
+  let qi=0, q=null, answered=false, firstTry=true, wrongShown=false, qStart=0, seqIdx=0, chordIdx=0;
   const body = $('lBody');
-  const phaseLabel = phase==='listen' ? (L.kind==='int'?'Dinle':'Bul') : 'Çal';
+  const label = phase==='listen' ? listenName(L) : 'Çal';
+  let det=null, cdet=null, rec=null;
 
-  async function next(){
-    if(qi>=Q_PER_PHASE) return finishPhase();
-    answered=false; firstTry=true; wrongShown=false; qStart=performance.now();
-    if(phase==='play') det = makeDetector(onDet);  // önceki sorudan çınlayan notayı sayma
-    q = phase==='listen' ? genListen(L) : genPlay(L);
+  const bar = () => `<div class="phase">${[...Array(N)].map((_,k)=>`<i class="${k<results.length?(results[k]?'ok':'no'):(k===qi?'on':'')}"></i>`).join('')}</div>`;
+  function next(){
+    if(qi>=N) return finishPhase();
+    answered=false; firstTry=true; wrongShown=false; qStart=performance.now(); seqIdx=0; chordIdx=0; rec=null;
+    q = phase==='listen' ? gen.listen(L) : gen.play(L);
+    det = makeDetector(onNote);
+    cdet = q.mode==='chord' ? makeChordDetector(q.cands, onChord) : null;
     render();
     if(phase==='listen' && q.autoplay) setTimeout(()=>q.play(),250);
-    if(phase==='play' && q.playRoot!=null) setTimeout(()=>playNote(q.playRoot,0,1.2),250);
+    if(phase==='play' && q.playRoot && (q.autoRoot || L.kind==='int')) setTimeout(()=>q.playRoot(),300);
   }
-  function bar(){ return `<div class="phase">${[...Array(Q_PER_PHASE)].map((_,k)=>`<i class="${k<results.length?(results[k]?'ok':'no'):(k===qi?'on':'')}"></i>`).join('')}</div>`; }
   function render(){
-    const head = `<div class="dim small">${phaseLabel} · ${qi+1}/${Q_PER_PHASE}</div>${bar()}<div class="q">${esc(q.prompt)}</div><div class="qsub">${esc(q.sub||'')}</div>`;
+    const head = `<div class="dim small">${label} · ${qi+1}/${N}</div>${bar()}<div class="q">${esc(q.prompt)}</div><div class="qsub">${esc(q.sub||'')}</div>`;
     if(phase==='listen'){
-      body.innerHTML = head + (q.play && (L.kind==='int'||L.kind==='open')?`<div class="listen"><button id="replay" aria-label="Tekrar dinle">▶</button></div>`:'')
+      body.innerHTML = head + (q.play?`<div class="listen"><button id="replay" aria-label="Tekrar dinle">▶</button></div>`:'')
         + (q.board?`<div class="board" id="bd">${boardSVG({marks:q.board})}</div>`:'')
-        + `<div class="choices">${q.choices.map((c,k)=>`<button data-k="${k}">${esc(c.label)}</button>`).join('')}</div><div class="fb" id="fb"></div><div class="row hidden" id="nextRow"><button class="btn" id="nextBtn">Devam</button></div>`;
-      const rp=$('replay'); if(rp) rp.onclick=()=>q.play();
+        + `<div class="choices ${q.gridChoices?'grids':''}">${q.choices.map((c,k)=>`<button data-k="${k}">${c.html||esc(c.label)}</button>`).join('')}</div>`
+        + (q.choices.some(c=>c.tryPlay)?`<div class="trybtns">${q.choices.map((c,k)=>c.tryPlay?`<button data-try="${k}">♫ ${esc(c.label.split(' · ').pop())} ile dene</button>`:'').join('')}</div>`:'')
+        + `<div class="fb" id="fb"></div><div class="row hidden" id="nextRow"><button class="btn" id="nextBtn">Devam</button></div>`;
+      if($('replay')) $('replay').onclick=()=>q.play();
       body.querySelectorAll('.choices button').forEach(b=>b.onclick=()=>choose(+b.dataset.k,b));
+      body.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>q.choices[+b.dataset.try].tryPlay());
     } else {
-      body.innerHTML = head + `<div class="board" id="bd">${boardSVG({marks:q.board||[], tap:true})}</div>
-        <div class="heard"><div class="big" id="heard">…</div><div class="dim small" id="heardSub">Dinliyorum — çal</div><div class="lvl"><i id="lvl"></i></div></div>
-        <div class="fb" id="fb"></div>
-        <div class="row">${q.playRoot!=null?'<button class="btn2" id="rootBtn">▶ Kökü çal</button>':''}<button class="btn2" id="skipBtn">Bilmiyorum</button></div>
+      let mid = '';
+      if(q.mode==='note') mid = `<div class="board" id="bd">${boardSVG({marks:q.board||[], tap:true, frets:q.frets||12, box:q.box})}</div>
+        <div class="heard"><div class="big" id="heard">…</div><div class="dim small" id="heardSub">Dinliyorum — çal</div><div class="lvl"><i id="lvl"></i></div></div>`;
+      if(q.mode==='seq') mid = `<div class="board" id="bd">${boardSVG({marks:q.board||[], tap:true, frets:q.frets||12, box:q.box})}</div>
+        <div class="seqchips" id="chips">${q.targets.map((p,k)=>`<span class="${k===0?'cur':''}">${k===0?PC[p]:'?'}</span>`).join('')}</div>
+        <div class="heard"><div class="big" id="heard">…</div><div class="dim small" id="heardSub">Notaları sırayla çal</div><div class="lvl"><i id="lvl"></i></div></div>`;
+      if(q.mode==='chord') mid = (q.hint||'') + `<div class="seqchips" id="chips">${q.seq.map((c,k)=>`<span class="${k===0?'cur':''}">${q.showNames===false?(k+1):esc(c.name)}</span>`).join('')}</div>
+        <div class="heard"><div class="big" id="heard">…</div><div class="dim small" id="heardSub">Akoru tıngırdat, ses sönene kadar bekle</div><div class="lvl"><i id="lvl"></i></div></div>`;
+      if(q.mode==='rhythm') mid = `<div id="rgrid">${gridHTML(q.pat,q.sub_,{strum:q.strum})}</div>
+        <div class="heard"><div class="big" id="heard">Hazır</div><div class="dim small" id="heardSub">Başlat'a bas, 4 tıktan sonra çal</div><div class="lvl"><i id="lvl"></i></div></div>
+        <div class="row"><button class="btn" id="recBtn">Başlat</button></div>`;
+      body.innerHTML = head + mid + `<div class="fb" id="fb"></div>
+        <div class="row">${q.playRoot?`<button class="btn2" id="rootBtn">▶ ${q.mode==='seq'||q.mode==='chord'?'Tekrar dinle':(L.kind==='int'?'Kökü çal':'Tekrar dinle')}</button>`:''}<button class="btn2" id="skipBtn">${q.mode==='rhythm'?'Atla':'Bilmiyorum'}</button></div>
         <div class="row hidden" id="nextRow"><button class="btn" id="nextBtn">Devam</button></div>
-        <p class="dim small" id="micHelp">Mikrofon çalışmazsa sapta notanın yerine dokunarak da cevap verebilirsin.</p>`;
-      if($('rootBtn')) $('rootBtn').onclick=()=>playNote(q.playRoot,0,1.2);
-      $('skipBtn').onclick=()=>{ if(answered) return; firstTry=false; complete(false,'Doğru yerler sapta yeşil.'); };
-      $('bd').querySelectorAll('rect[data-s]').forEach(r=>r.addEventListener('click',()=>{ if(answered) return; const m=OPEN[+r.dataset.s]+(+r.dataset.f); playNote(m,0,1.0); judge(m,true); }));
+        ${q.mode==='note'||q.mode==='seq'?'<p class="dim small" id="micHelp">Mikrofon çalışmazsa sapta notanın yerine dokunarak da cevap verebilirsin.</p>':'<p class="dim small" id="micHelp"></p>'}`;
+      if($('rootBtn')) $('rootBtn').onclick=()=>q.playRoot();
+      $('skipBtn').onclick=()=>{ if(answered) return; firstTry=false; complete(false, q.mode==='rhythm'?'Atlandı':'Doğru yerler sapta yeşil.'); };
+      if($('bd')) $('bd').querySelectorAll('rect[data-s]').forEach(r=>r.addEventListener('click',()=>{ if(answered) return; const m=OPEN[+r.dataset.s]+(+r.dataset.f); playNote(m,0,0.8); onNote(m,true); }));
+      if($('recBtn')) $('recBtn').onclick=startRhythm;
     }
-    const nb=$('nextBtn'); if(nb) nb.onclick=()=>{ qi++; next(); };
+    if($('nextBtn')) $('nextBtn').onclick=()=>{ qi++; next(); };
   }
   function choose(k, btn){
     if(answered) return;
     const c=q.choices[k];
-    if(c.ok){ btn.classList.add('right'); complete(firstTry,''); }
-    else { btn.classList.add('wrong'); firstTry=false; $('fb').textContent='Olmadı, tekrar dene'; $('fb').className='fb no'; if(q.play) q.play(); }
+    if(c.ok){ btn.classList.add('right'); complete(firstTry, q.after||''); }
+    else { btn.classList.add('wrong'); firstTry=false; $('fb').textContent='Olmadı, tekrar dinle ve dene'; $('fb').className='fb no'; if(q.play) q.play(); }
   }
-  function judge(m, tapped){
-    if(answered) return;
-    if(pcOf(m)===q.target){ complete(firstTry, `${nn(m)} ✓`); }
-    else if(!wrongShown || tapped){ wrongShown=true; firstTry=false; $('fb').textContent=`Bu ${nn(m)} — tekrar dene`; $('fb').className='fb no'; }
+  function onNote(m, tapped=false){
+    if(answered || (!tapped && performance.now()-qStart<700) || !$('heard')) return;
+    if(q.mode==='note'){
+      $('heard').textContent=PCL[pcOf(m)]; $('heardSub').textContent=PC[pcOf(m)];
+      if(pcOf(m)===q.target) complete(firstTry, `${nn(m)} ✓`);
+      else if(!wrongShown || tapped){ wrongShown=true; firstTry=false; fb(`Bu ${nn(m)} — tekrar dene`, false); }
+    } else if(q.mode==='seq'){
+      $('heard').textContent=PCL[pcOf(m)];
+      const chips=$('chips').children;
+      if(pcOf(m)===q.targets[seqIdx]){
+        chips[seqIdx].className='done'; chips[seqIdx].textContent=PC[q.targets[seqIdx]]; seqIdx++;
+        if(seqIdx>=q.targets.length) return complete(firstTry,'Cümle tamam!');
+        chips[seqIdx].className='cur'; fb('',true);
+      } else { firstTry=false; fb(`Bu ${PC[pcOf(m)]} — ${seqIdx+1}. nota değil`, false); }
+    }
   }
+  function onChord(c, score){
+    if(answered || performance.now()-qStart<900 || !$('heard')) return;
+    $('heard').textContent = c.name;
+    const exp = q.seq[chordIdx];
+    if(c.name===exp.name){
+      const chips=$('chips').children; chips[chordIdx].className='done'; chips[chordIdx].textContent=exp.name; chordIdx++;
+      if(chordIdx>=q.seq.length) return complete(firstTry, `${q.seq.map(x=>x.name).join(' – ')} ✓`);
+      chips[chordIdx].className='cur'; fb('Doğru, sıradaki akor', true);
+    } else { firstTry=false; fb(`Duyduğum: ${c.name} — tekrar dene`, false); }
+  }
+  function fb(t, ok){ const e=$('fb'); if(!e) return; e.textContent=t; e.className='fb '+(ok?'ok':'no'); }
+
+  /* ritim kaydı */
+  function startRhythm(){
+    if(answered || rec) return;
+    $('recBtn').disabled = true;
+    const beat=60/q.bpm, slot=beat/q.sub_;
+    const t0 = playRhythmCount(beat);
+    rec = {t0, slot, onsets:[], end: t0 + slot*q.sub_*4 + 0.35};
+    $('heard').textContent='1 2 3 4'; $('heardSub').textContent='Sayımdan sonra çal';
+    const cells = () => $('rgrid').querySelectorAll('.cell');
+    const tick = () => {
+      if(!rec || answered) return;
+      const now=ac.currentTime;
+      const k=Math.floor((now-rec.t0)/slot);
+      cells().forEach((c,j)=>c.classList.toggle('now', j===k));
+      if(now<rec.t0) $('heard').textContent = String(Math.min(4,Math.floor((now-(rec.t0-4*beat))/beat)+1));
+      else $('heard').textContent='Çal!';
+      if(now>rec.end){ cells().forEach(c=>c.classList.remove('now')); return evalRhythm(); }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  function playRhythmCount(beat){ const t = audio().currentTime + 0.03; for(let i=0;i<4;i++) click(i*beat, i===0); return t + 4*beat; }
+  function evalRhythm(){
+    const {t0, slot, onsets} = rec;
+    const exp = q.pat.map(k=>t0+k*slot);
+    const tol = Math.min(0.11, slot*0.48);
+    const near = e => onsets.reduce((b,o)=>Math.abs(o-e)<Math.abs(b-e)?o:b, Infinity);
+    // gecikme düzeltmesi: hataların medyanı
+    const errs = exp.map(e=>near(e)-e).filter(d=>Math.abs(d)<0.2).sort((a,b)=>a-b);
+    const shift = errs.length ? errs[Math.floor(errs.length/2)] : 0;
+    const used = new Set(), result = {};
+    let hit=0;
+    exp.forEach((e,j)=>{ let bi=-1, bd=1e9; onsets.forEach((o,k)=>{ const d=Math.abs(o-shift-e); if(!used.has(k)&&d<bd){bd=d;bi=k;} });
+      if(bi>=0 && bd<=tol){ used.add(bi); hit++; result[q.pat[j]]='ok'; } else result[q.pat[j]]='miss'; });
+    const extra = new Set();
+    onsets.forEach((o,k)=>{ if(!used.has(k)){ const s=Math.round((o-shift-t0)/slot); if(s>=0 && s<q.sub_*4) extra.add(s); } });
+    $('rgrid').innerHTML = gridHTML(q.pat, q.sub_, {result, extra});
+    const ok = hit===exp.length && extra.size<=1;
+    rec = null;
+    if(ok) complete(firstTry, `${hit}/${exp.length} vuruş zamanında`);
+    else { firstTry=false; fb(`${hit}/${exp.length} vuruş tuttu${extra.size?`, ${extra.size} fazla vuruş`:''}. Tekrar dene.`, false); $('recBtn').disabled=false; $('recBtn').textContent='Tekrar dene'; }
+  }
+
   function complete(ok, msg){
     answered=true; results.push(ok);
-    $('fb').textContent = ok ? ('Doğru! '+msg).trim() : (msg||'Doğru cevap işaretlendi');
-    $('fb').className = 'fb '+(ok?'ok':'no');
-    if(!ok && q.choices){ body.querySelectorAll('.choices button').forEach((b,k)=>{ if(q.choices[k].ok) b.classList.add('right'); }); }
-    if(q.reveal && $('bd')) $('bd').innerHTML = boardSVG({marks:[...(q.board||[]).filter(m=>m.t==='K'), ...q.reveal]});
-    else if(q.reveal && phase==='listen' && L.kind==='open'){ /* tel listesi zaten gösteriyor */ }
+    fb(ok ? ('Doğru! '+msg).trim() : (msg||'Doğru cevap işaretlendi'), ok);
+    if(!ok && q.choices) body.querySelectorAll('.choices button').forEach((b,k)=>{ if(q.choices[k].ok) b.classList.add('right'); });
+    if(!ok && q.after) fb(q.after, false);
+    if(q.reveal && $('bd')) $('bd').innerHTML = boardSVG({marks:[...(q.board||[]).filter(m=>m.t==='K'||m.t==='A'), ...q.reveal], frets:q.frets||12, box:q.box});
+    if(q.mode==='chord' && $('chips')) [...$('chips').children].forEach((c,k)=>c.textContent=q.seq[k].name);
+    if(q.mode==='seq' && $('chips')) [...$('chips').children].forEach((c,k)=>{ c.textContent=PC[q.targets[k]]; });
     $('nextRow').classList.remove('hidden');
-    const sk=$('skipBtn'); if(sk) sk.disabled=true;
-    $('nextBtn').focus();
-    if(phase==='play' && ok) setTimeout(()=>{ if(answered && $('nextBtn')){ qi++; next(); } }, 1100);
+    ['skipBtn','recBtn'].forEach(id=>{ if($(id)) $(id).disabled=true; });
+    if(phase==='play' && ok) setTimeout(()=>{ if(answered && $('nextBtn') && results.length===qi+1){ qi++; next(); } }, 1300);
   }
 
   // mikrofon
-  let det=null, lvlFn=null, onDet=null;
+  let micFn=null;
   if(phase==='play'){
-    onDet = m=>{ if(answered || performance.now()-qStart<700 || !$('heard')) return; $('heard').textContent=PCL[pcOf(m)]; $('heardSub').textContent=PC[pcOf(m)]; judge(m,false); };
-    det = makeDetector(onDet);
-    lvlFn = info => { const el=$('lvl'); if(el) el.style.width=Math.min(100,info.rms*700)+'%'; if(info.midi && !answered && $('heard')) { $('heard').textContent=PCL[pcOf(info.midi)]; } det(info); };
-    startMic().then(ok=>{ if(ok) mic.listeners.add(lvlFn); else { const h=$('micHelp'); if(h) h.textContent='Mikrofon açılamadı (https gerekli ve izin verilmeli). Sapta dokunarak cevap ver.'; } });
-    cleanup = () => { mic.listeners.delete(lvlFn); };
+    micFn = info => {
+      const el=$('lvl'); if(el) el.style.width=Math.min(100,info.rms*700)+'%';
+      if(answered || !q) return;
+      if(q.mode==='note' || q.mode==='seq') det(info);
+      else if(q.mode==='chord' && cdet) cdet(info);
+      else if(q.mode==='rhythm' && rec && info.onset && info.t>=rec.t0-0.25 && info.t<=rec.end) rec.onsets.push(info.t - 0.012);
+    };
+    startMic().then(ok=>{ if(ok) mic.listeners.add(micFn); else { const h=$('micHelp'); if(h) h.textContent='Mikrofon açılamadı (https gerekli ve izin verilmeli).'+(['note','seq'].includes(q?.mode)?' Sapta dokunarak cevap ver.':''); } });
+    cleanup = () => { mic.listeners.delete(micFn); };
   }
 
   function finishPhase(){
-    if(lvlFn) mic.listeners.delete(lvlFn);
+    if(micFn) mic.listeners.delete(micFn);
     const score = results.filter(Boolean).length;
     if(phase==='listen'){
-      body.innerHTML = `<div class="result"><div class="dim">${phaseLabel} bölümü</div><div class="big">${score}/${Q_PER_PHASE}</div>
-        <p>${score>=PASS?'Güzel! Şimdi gitarı eline al: aynı şeyi çalarak yapacaksın.':'Biraz daha pratik iyi olur ama devam edebilirsin; ders çal bölümünden sonra değerlendirilir.'}</p>
+      body.innerHTML = `<div class="result"><div class="dim">${label} bölümü</div><div class="big">${score}/${N}</div>
+        <p>${score>=need(N)?'Güzel! Şimdi gitarı eline al: aynı şeyi çalarak yapacaksın.':'Biraz daha pratik iyi olur ama devam edebilirsin; ders, çal bölümünden sonra değerlendirilir.'}</p>
         <button class="btn" id="go">Çal bölümüne geç</button><div class="row"><button class="btn2" id="again">Bu bölümü tekrarla</button></div></div>`;
       $('go').onclick=()=>runPhase(li,'play',results);
       $('again').onclick=()=>runPhase(li,'listen',[]);
     } else {
-      const s1 = prevResults.filter(Boolean).length, s2 = score;
-      const pass = s1>=PASS && s2>=PASS;
-      const pct = Math.round(100*(s1+s2)/(2*Q_PER_PHASE));
-      const p = progress[L.id] || {};
-      p.best = Math.max(p.best||0, pct); if(pass) p.done = true; progress[L.id]=p; save();
+      const [n1,n2]=nq(L), s1=prevResults.filter(Boolean).length, s2=score;
+      const pass = s1>=need(n1) && s2>=need(n2);
+      const pct = Math.round(100*(s1+s2)/(n1+n2));
+      const p = progress[L.id] || {}; p.best = Math.max(p.best||0, pct); if(pass) p.done=true; p.last = new Date().toLocaleDateString('tr-TR'); progress[L.id]=p; save();
       const nextOpen = li+1<ALL.length && pass;
       body.innerHTML = `<div class="result"><div class="dim">Ders sonucu</div><div class="big">%${pct}</div>
-        <p>${phase==='play'?`Bul/Dinle: ${s1}/${Q_PER_PHASE} · Çal: ${s2}/${Q_PER_PHASE}`:''}</p>
-        <p>${pass?(nextOpen?'Tebrikler, sonraki ders açıldı!':'Tebrikler, bu üniteleri bitirdin!'):`Geçmek için iki bölümde de en az ${PASS} doğru gerekiyor. Tekrar dene, her seferinde kolaylaşacak.`}</p>
+        <p>${listenName(L)}: ${s1}/${n1} · Çal: ${s2}/${n2}</p>
+        <p>${pass?(nextOpen?'Tebrikler, sonraki ders açıldı!':'Tebrikler, bütün dersleri bitirdin!'):`Geçmek için iki bölümde de en az %80 doğru gerekiyor (${need(n1)}/${n1} ve ${need(n2)}/${n2}). Tekrar dene, her seferinde kolaylaşacak.`}</p>
         ${nextOpen?'<button class="btn" id="nextL">Sonraki ders</button>':''}
         <div class="row"><button class="btn2" id="retry">Dersi tekrarla</button><button class="btn2" id="homeB">Ana ekran</button></div></div>`;
       if(nextOpen) $('nextL').onclick=()=>openLesson(li+1);
@@ -568,7 +1062,9 @@ function runPhase(li, phase, prevResults){
 }
 
 renderHome();
+window.__kulak = {ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
 }
+
 </script>
 </body>
 </html>
