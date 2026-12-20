@@ -6,15 +6,18 @@
 <meta name="theme-color" content="#24150f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Gitar Kulağı</title>
-<meta name="claude:search" content="Telefonda gitarla kulak eğitimi uygulaması. Akort aleti, gitar sapında nota bulma ve aralık tanıma dersleri içerir; mikrofon çaldığın notayı dinleyip kontrol eder. Koyu gül ağacı rengi sap görseli ve sıralı açılan derslerden oluşur.">
+<meta name="claude:search" content="Telefon ve tablette gitarla kulak eğitimi uygulaması. Dersler, ses kaydı ve döngü sekmesi, akort aleti içerir; mikrofon çaldığın notayı, akoru ve ritmi dinler. Koyu gül ağacı rengi sap görseli ve sıralı açılan derslerden oluşur.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#24150f;--bg2:#321e16;--card:#3d261c;--line:#5a3a2b;--ink:#f6eddc;--dim:#c9b49a;--acc:#3ddc84;--bad:#ff6b57;--gold:#e8c170;--str:#d9cbb0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left);min-height:100vh}
 button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:12px;min-height:44px}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:16px}
@@ -55,10 +58,9 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
     <h1>Gitar Kulağı</h1>
     <div class="dim">Sapı tanı, aralıkları duy, şarkı çıkarmaya hazırlan.</div>
     <svg id="heroBoard" viewBox="0 0 520 120" aria-hidden="true"></svg>
-    <button class="tunerCard" id="openTuner"><span class="ico">♪</span><span><b>Akort aleti</b><span>Başlamadan önce gitarını akort et</span></span></button>
   </div></div>
   <div class="wrap" id="units"></div>
-  <div class="wrap foot">İlerlemen bu telefonda saklanır. <button id="resetBtn">İlerlemeyi sıfırla</button></div>
+  <div class="wrap foot">İlerlemen bu cihazda saklanır. <button id="resetBtn">İlerlemeyi sıfırla</button></div>
 </section>
 
 <!-- ============ AKORT ============ -->
@@ -82,7 +84,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .micmsg{margin-top:18px;font-size:14px;color:var(--dim)}
 </style>
 <section id="tunerView" class="hidden">
-  <div class="top"><button data-back aria-label="Geri">‹</button><b>Akort aleti</b></div>
+  <div class="top"><b>Akort aleti</b></div>
   <div class="wrap tuner">
     <div class="tnote" id="tNote">–</div>
     <div class="tname" id="tName">Bir teli çal</div>
@@ -155,6 +157,106 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .trybtns button{background:var(--bg2);border:1px dashed var(--line);font-size:13px;padding:6px 10px;min-height:38px}
 .pill{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;margin:2px}
 </style>
+<!-- ============ KAYIT ============ -->
+<style>
+.recwrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.reclist{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px}
+.reclist h3{margin:4px 4px 8px;font-size:15px;color:var(--dim);font-weight:500}
+.reclist .items{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.reclist .it{flex:none;min-width:150px;text-align:left;background:var(--card);border:1px solid var(--line);padding:8px 10px}
+.reclist .it.on{border-color:var(--gold);background:#4d321f}
+.reclist .it small{display:block;color:var(--dim);font-size:12px}
+.reclist .empty{color:var(--dim);font-size:14px;padding:6px}
+.recmain{display:flex;flex-direction:column;gap:12px}
+.recbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.recbtn{background:var(--bad);color:#fff;font-weight:800;border-radius:999px;padding:10px 20px;display:flex;gap:8px;align-items:center}
+.recbtn.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.recbtn i{width:12px;height:12px;border-radius:50%;background:#fff;display:block}
+.recbtn.on i{border-radius:2px}
+.filebtn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.rtime{font-variant-numeric:tabular-nums;color:var(--dim);font-size:15px}
+.nameIn{flex:1;min-width:160px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;font-size:16px;padding:9px 12px}
+.wavebox{position:relative;background:#1a0f0b;border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
+.wavebox canvas{display:block;width:100%;height:200px}
+.wavehint{position:absolute;inset:auto 0 6px 0;text-align:center;font-size:12px;color:var(--dim);pointer-events:none}
+.selinfo{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.transport{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.transport .play{background:var(--gold);color:#2a1a0e;font-weight:800;width:64px;height:64px;border-radius:50%;font-size:24px}
+.transport .tg.on{background:#3a2c12;border-color:var(--gold);color:var(--gold)}
+.transport label{font-size:14px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.transport select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;min-height:44px}
+.edits{display:flex;flex-wrap:wrap;gap:8px}
+.edits .danger{color:#ffb3ad;border-color:#6b2f27}
+.nudge{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim);flex-wrap:wrap}
+.nudge button{min-height:36px;padding:4px 10px;font-size:13px}
+@media (min-width:900px){ .recwrap{grid-template-columns:260px minmax(0,1fr);padding:24px}
+  .reclist .items{flex-direction:column;overflow:visible} .reclist .it{min-width:0;width:100%}
+  .wavebox canvas{height:260px} }
+</style>
+<section id="recView" class="hidden">
+  <div class="top"><b>Kayıt ve döngü</b></div>
+  <div class="recwrap">
+    <aside class="reclist"><h3>Kayıtlar</h3><div class="items" id="recItems"></div></aside>
+    <div class="recmain">
+      <div class="recbar">
+        <button class="recbtn" id="recStart"><i></i><span>Kaydet</span></button>
+        <label class="filebtn">Dosya aç<input type="file" id="recFile" accept="audio/*" hidden></label>
+        <span class="rtime" id="recTime"></span>
+        <input class="nameIn" id="recName" placeholder="Kayıt adı" aria-label="Kayıt adı">
+      </div>
+      <div class="wavebox" id="waveBox"><canvas id="wave"></canvas><div class="wavehint" id="waveHint">Kaydet'e bas ya da bir ses dosyası aç</div></div>
+      <div class="selinfo"><span id="selInfo">Seçim yok — dalga üzerinde parmağını sürükleyerek bölge seç</span><span id="posInfo">0:00.0</span></div>
+      <div class="nudge" id="nudge"><span>Başlangıç</span><button class="btn2" data-n="s,-0.05">−</button><button class="btn2" data-n="s,0.05">+</button>
+        <span style="margin-left:8px">Bitiş</span><button class="btn2" data-n="e,-0.05">−</button><button class="btn2" data-n="e,0.05">+</button>
+        <span class="dim small">(50 ms adım)</span></div>
+      <div class="transport">
+        <button class="play" id="rPlay" aria-label="Oynat">▶</button>
+        <button class="btn2 tg on" id="rLoop">⟲ Döngü</button>
+        <label>Hız <select id="rSpeed"><option value="0.5">%50</option><option value="0.6">%60</option><option value="0.75">%75</option><option value="0.9">%90</option><option value="1" selected>%100</option></select></label>
+        <button class="btn2" id="rZoom">Seçime yakınlaş</button>
+        <button class="btn2" id="rAll">Tümü</button>
+      </div>
+      <div class="edits">
+        <button class="btn2" id="rCut">✂ Seçimi yeni kayıt yap</button>
+        <button class="btn2" id="rTrim">Seçim dışını at</button>
+        <button class="btn2" id="rDown">⬇ İndir</button>
+        <button class="btn2 danger" id="rDel">Sil</button>
+      </div>
+      <p class="dim small" id="recMsg">Yavaşlatınca perde değişmez. Kayıtlar bu cihazda saklanır.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ALT MENÜ ============ -->
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#1a0f0b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav button{border-radius:0;background:none;color:var(--dim);padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;min-height:64px}
+.nav button svg{width:26px;height:26px}
+.nav button.on{color:var(--gold)}
+/* Tablet düzeni */
+@media (min-width:720px){
+  .wrap{max-width:900px;padding:20px 28px}
+  h1{font-size:46px}
+  .hero svg{max-width:720px}
+  .unit .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+  .choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .choices.grids{grid-template-columns:minmax(0,1fr)}
+  .q{font-size:28px}
+  .board svg{min-width:0}
+  .tnote{font-size:150px}
+  .meter{height:170px;max-width:560px}
+  .strings{max-width:640px;margin-left:auto;margin-right:auto}
+  .listen button{width:100px;height:100px}
+  .chordbox svg{width:104px}
+  .nav button{font-size:14px;flex-direction:row;justify-content:center;gap:10px}
+}
+</style>
+<nav class="nav" id="nav">
+  <button data-tab="learn" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/></svg><span>Öğren</span></button>
+  <button data-tab="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg><span>Kayıt</span></button>
+  <button data-tab="tune"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3v9a3 3 0 0 0 6 0V3M12 15v6"/></svg><span>Akort</span></button>
+</nav>
 <script>
 {
 /* ================================================================
@@ -280,6 +382,7 @@ async function startMic(){
     const an = c.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; src.connect(an);
     const an2 = c.createAnalyser(); an2.fftSize = 1024; src.connect(an2);
     const an3 = c.createAnalyser(); an3.fftSize = 8192; an3.smoothingTimeConstant = 0; src.connect(an3);
+    mic.stream = stream;
     Object.assign(mic, {an, an2, an3, buf:new Float32Array(4096), buf2:new Float32Array(1024), fbuf:new Float32Array(4096), on:true});
     loop(); return true;
   }catch(e){ console.warn(e); return false; }
@@ -601,7 +704,9 @@ const unlocked = i => i===0 || !!progress[ALL[i-1].id]?.done;
 let cleanup = null;
 function show(id){
   if(cleanup){ cleanup(); cleanup=null; }
-  ['home','tunerView','lessonView'].forEach(s=>$(s).classList.toggle('hidden', s!==id));
+  ['home','tunerView','lessonView','recView'].forEach(s=>$(s).classList.toggle('hidden', s!==id));
+  if(id!=='recView' && R && R.playing) stopPlay();
+  markNav(id);
   window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{ show('home'); renderHome(); }));
@@ -610,11 +715,11 @@ function renderHome(){
   $('heroBoard').innerHTML = new DOMParser().parseFromString(boardSVG({small:true, marks:[{s:5,f:3,t:'G'},{s:4,f:2,t:'B'},{s:3,f:0,t:'D'},{s:0,f:3,t:'G'},{s:1,f:0,t:'B'},{s:2,f:0,t:'G'}]}),'image/svg+xml').documentElement.innerHTML;
   let gi = 0;
   const firstOpen = ALL.findIndex((L,i)=>unlocked(i) && !progress[L.id]?.done);
-  $('units').innerHTML = UNITS.map(u=>`<div class="unit"><h3>${u.title}</h3><p class="dim">${u.desc}</p>${u.lessons.map(L=>{
+  $('units').innerHTML = UNITS.map(u=>`<div class="unit"><h3>${u.title}</h3><p class="dim">${u.desc}</p><div class="list">${u.lessons.map(L=>{
     const i = gi++, p = progress[L.id], open = unlocked(i);
     return `<button class="lesson ${p?.done?'done':''} ${open?'':'locked'}" data-i="${i}" ${i===firstOpen?'id="nextLesson"':''}>
       <span class="num">${p?.done?'✓':(open?i+1:'🔒')}</span><span class="t">${L.t}<small>${L.s}</small></span>
-      ${p?.best!=null?`<span class="score">${p.best}%</span>`:''}</button>`;}).join('')}</div>`).join('');
+      ${p?.best!=null?`<span class="score">${p.best}%</span>`:''}</button>`;}).join('')}</div></div>`).join('');
   $('units').querySelectorAll('.lesson').forEach(b=>b.addEventListener('click',()=>{
     const i=+b.dataset.i; if(!unlocked(i)){ b.animate?.([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:200}); return; }
     openLesson(i);
@@ -628,7 +733,6 @@ $('resetBtn').addEventListener('click',()=>{
 
 /* ================= Akort aleti ================= */
 const TUNE = [40,45,50,55,59,64];
-$('openTuner').addEventListener('click', openTuner);
 async function openTuner(){
   show('tunerView');
   $('tStrings').innerHTML = TUNE.map((m,i)=>`<button data-m="${m}">${PCL[pcOf(m)]}<small>${6-i}. tel</small></button>`).join('');
@@ -1061,8 +1165,278 @@ function runPhase(li, phase, prevResults){
   next();
 }
 
+
+/* ================= Sekmeler ================= */
+const TAB_OF = {home:'learn', lessonView:'learn', recView:'rec', tunerView:'tune'};
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.dataset.tab;
+  if(t==='learn'){ show('home'); renderHome(); }
+  else if(t==='rec'){ show('recView'); openRec(); }
+  else if(t==='tune'){ openTuner(); }
+}));
+function markNav(id){ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===TAB_OF[id])); }
+
+/* Ekran açık kalsın (tablette ders ya da döngü sırasında) */
+let wakeLock=null;
+async function keepAwake(){ try{ if('wakeLock' in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>wakeLock=null); } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') keepAwake(); });
+document.addEventListener('pointerdown', keepAwake, {once:false, passive:true});
+
+/* ================= Kayıt ve döngü ================= */
+const R = {clips:[], cur:null, buf:null, sel:null, view:[0,0], src:null, playing:false, ctxStart:0, posStart:0, region:null, stretched:null, stretchKey:'',
+  loop:true, speed:1, mr:null, chunks:[], recT0:0, recTimer:0, pos:0, drag:null};
+let dbP=null;
+function db(){
+  if(dbP) return dbP;
+  dbP = new Promise((res,rej)=>{ const r=indexedDB.open('gitarKulagiKayit',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'});
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+  return dbP;
+}
+async function dbAll(){ const d=await db(); return new Promise((res,rej)=>{ const q=d.transaction('clips').objectStore('clips').getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); }
+async function dbPut(o){ const d=await db(); return new Promise((res,rej)=>{ const t=d.transaction('clips','readwrite'); t.objectStore('clips').put(o); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+async function dbDel(id){ const d=await db(); return new Promise((res,rej)=>{ const t=d.transaction('clips','readwrite'); t.objectStore('clips').delete(id); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+const fmtT = t => { t=Math.max(0,t); const m=Math.floor(t/60), s=t-m*60; return `${m}:${s<10?'0':''}${s.toFixed(1)}`; };
+const recMsg = t => { $('recMsg').textContent = t; };
+
+let recInit=false;
+async function openRec(){
+  if(!recInit){ recInit=true; bindRec(); try{ navigator.storage?.persist?.(); }catch(e){} }
+  try{ R.clips = (await dbAll()).sort((a,b)=>b.created-a.created); }catch(e){ R.clips=[]; recMsg('Kayıtlar okunamadı: tarayıcı depolamaya izin vermiyor olabilir.'); }
+  renderClips();
+  if(!R.cur && R.clips.length) await loadClip(R.clips[0].id);
+  drawWave();
+}
+function renderClips(){
+  const box=$('recItems');
+  if(!R.clips.length){ box.innerHTML='<div class="empty">Henüz kayıt yok.</div>'; return; }
+  box.innerHTML = R.clips.map(c=>`<button class="it ${R.cur?.id===c.id?'on':''}" data-id="${esc(c.id)}">${esc(c.name)}<small>${fmtT(c.dur||0)} · ${new Date(c.created).toLocaleDateString('tr-TR')}</small></button>`).join('');
+  box.querySelectorAll('.it').forEach(b=>b.onclick=()=>loadClip(b.dataset.id));
+}
+async function loadClip(id){
+  stopPlay();
+  const c = R.clips.find(x=>x.id===id); if(!c) return;
+  try{
+    const ab = await c.blob.arrayBuffer();
+    R.buf = await audio().decodeAudioData(ab);
+  }catch(e){ recMsg('Bu ses dosyası açılamadı.'); return; }
+  R.cur=c; R.sel=null; R.pos=0; R.view=[0,R.buf.duration]; R.stretched=null; R.stretchKey='';
+  $('recName').value=c.name;
+  $('waveHint').textContent='';
+  renderClips(); updateSelInfo(); drawWave();
+}
+async function addClip(blob, name){
+  let dur=0;
+  try{ const b=await audio().decodeAudioData(await blob.arrayBuffer()); dur=b.duration; }catch(e){ recMsg('Ses çözülemedi.'); return null; }
+  const c={id:'c'+Date.now()+Math.random().toString(36).slice(2,6), name, created:Date.now(), blob, dur};
+  try{ await dbPut(c); }catch(e){ recMsg('Kayıt saklanamadı (depolama dolu olabilir).'); }
+  R.clips.unshift(c); renderClips(); await loadClip(c.id);
+  return c;
+}
+
+/* --- kayıt --- */
+async function toggleRecord(){
+  if(R.mr){ R.mr.stop(); return; }
+  stopPlay();
+  if(!(await startMic()) || !mic.stream){ recMsg('Mikrofon açılamadı. Adres https olmalı ve mikrofon izni verilmeli.'); return; }
+  const types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];
+  const type=types.find(t=>window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  try{ R.mr = new MediaRecorder(mic.stream, type?{mimeType:type, audioBitsPerSecond:128000}:undefined); }catch(e){ recMsg('Bu tarayıcı kayıt yapamıyor.'); return; }
+  R.chunks=[]; R.recT0=performance.now();
+  R.mr.ondataavailable=e=>{ if(e.data.size) R.chunks.push(e.data); };
+  R.mr.onstop=async()=>{
+    clearInterval(R.recTimer); const mr=R.mr; R.mr=null;
+    $('recStart').classList.remove('on'); $('recStart').querySelector('span').textContent='Kaydet'; $('recTime').textContent='';
+    const blob=new Blob(R.chunks,{type:mr.mimeType||'audio/webm'});
+    const n=R.clips.filter(c=>/^Kayıt \d+$/.test(c.name)).length+1;
+    await addClip(blob, `Kayıt ${n}`);
+    recMsg('Kaydedildi. Dalga üzerinde sürükleyerek döngü bölgesini seç.');
+  };
+  R.mr.start(250);
+  $('recStart').classList.add('on'); $('recStart').querySelector('span').textContent='Durdur';
+  R.recTimer=setInterval(()=>{ $('recTime').textContent='● '+fmtT((performance.now()-R.recT0)/1000); },100);
+}
+
+/* --- dalga formu --- */
+function canvasSize(){ const cv=$('wave'), r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1; const w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr)); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } return {cv,w,h,dpr,cssW:r.width}; }
+function drawWave(){
+  const {cv,w,h}=canvasSize(), g=cv.getContext('2d');
+  g.fillStyle='#1a0f0b'; g.fillRect(0,0,w,h);
+  if(!R.buf){ return; }
+  const [v0,v1]=R.view, sr=R.buf.sampleRate, d=R.buf.getChannelData(0), d2=R.buf.numberOfChannels>1?R.buf.getChannelData(1):null;
+  const x2t = x => v0 + (x/w)*(v1-v0);
+  if(R.sel){ const a=(R.sel[0]-v0)/(v1-v0)*w, b=(R.sel[1]-v0)/(v1-v0)*w; g.fillStyle='rgba(232,193,112,.18)'; g.fillRect(a,0,b-a,h);
+    g.fillStyle='#e8c170'; g.fillRect(a-1.5,0,3,h); g.fillRect(b-1.5,0,3,h);
+    g.beginPath(); g.arc(a,h-14,10,0,7); g.arc(b,h-14,10,0,7); g.fill(); }
+  // saniye çizgileri
+  const span=v1-v0, step = span>60?10:span>20?5:span>6?1:span>2?0.5:0.1;
+  g.fillStyle='rgba(201,180,154,.35)'; g.font=`${11*(window.devicePixelRatio||1)}px Rubik,sans-serif`;
+  for(let t=Math.ceil(v0/step)*step; t<v1; t+=step){ const x=(t-v0)/span*w; g.fillRect(x,0,1,8); if(span/step<20) g.fillText(fmtT(t),x+3,16*(window.devicePixelRatio||1)); }
+  // dalga
+  g.fillStyle='#d9cbb0';
+  const mid=h/2;
+  for(let x=0;x<w;x++){
+    const s0=Math.floor(x2t(x)*sr), s1=Math.max(s0+1,Math.floor(x2t(x+1)*sr));
+    let mn=0, mx=0; const stp=Math.max(1,Math.floor((s1-s0)/200));
+    for(let i=s0;i<s1 && i<d.length;i+=stp){ const v=d2?(d[i]+d2[i])/2:d[i]; if(v<mn) mn=v; if(v>mx) mx=v; }
+    g.fillRect(x, mid-mx*mid*0.95, 1, Math.max(1,(mx-mn)*mid*0.95));
+  }
+  // oynatma imleci
+  const p=curPos(); if(p>=v0&&p<=v1){ const x=(p-v0)/span*w; g.fillStyle='#3ddc84'; g.fillRect(x-1,0,2.5,h); }
+}
+function curPos(){
+  if(!R.playing) return R.pos;
+  const el = audio().currentTime - R.ctxStart;
+  const [a,b] = R.region;
+  let rel = (R.posStart - a) + el*R.speed;
+  if(R.loopNow) rel = rel % (b-a);
+  return Math.min(b, a + rel);
+}
+function rafWave(){ if(!R.playing) return; drawWave(); $('posInfo').textContent=fmtT(curPos()); requestAnimationFrame(rafWave); }
+function updateSelInfo(){
+  $('selInfo').textContent = R.sel ? `Seçim: ${fmtT(R.sel[0])} – ${fmtT(R.sel[1])} (${(R.sel[1]-R.sel[0]).toFixed(2)} sn)` : 'Seçim yok — dalga üzerinde parmağını sürükleyerek bölge seç';
+  $('posInfo').textContent = fmtT(curPos());
+}
+
+/* --- dokunma ile seçim --- */
+function bindWave(){
+  const box=$('waveBox');
+  const tAt = e => { const r=$('wave').getBoundingClientRect(); const x=Math.max(0,Math.min(r.width,e.clientX-r.left)); return R.view[0]+x/r.width*(R.view[1]-R.view[0]); };
+  const pxPerSec = () => $('wave').getBoundingClientRect().width/(R.view[1]-R.view[0]);
+  box.addEventListener('pointerdown', e=>{
+    if(!R.buf) return; box.setPointerCapture(e.pointerId);
+    const t=tAt(e), tol=18/pxPerSec();
+    if(R.sel && Math.abs(t-R.sel[0])<tol) R.drag={k:'s'};
+    else if(R.sel && Math.abs(t-R.sel[1])<tol) R.drag={k:'e'};
+    else R.drag={k:'new', t0:t, moved:false};
+  });
+  box.addEventListener('pointermove', e=>{
+    if(!R.drag) return; const t=Math.max(0,Math.min(R.buf.duration,tAt(e)));
+    if(R.drag.k==='new'){ if(Math.abs(t-R.drag.t0)*pxPerSec()>8){ R.drag.moved=true; R.sel=[Math.min(t,R.drag.t0),Math.max(t,R.drag.t0)]; } }
+    else if(R.drag.k==='s') R.sel=[Math.min(t,R.sel[1]-0.05),R.sel[1]];
+    else R.sel=[R.sel[0],Math.max(t,R.sel[0]+0.05)];
+    updateSelInfo(); drawWave();
+  });
+  const end = e => {
+    if(!R.drag) return; const d=R.drag; R.drag=null;
+    if(d.k==='new' && !d.moved){ // dokunma: o noktaya git
+      R.pos=Math.max(0,Math.min(R.buf.duration,d.t0)); if(R.sel && (R.pos<R.sel[0]||R.pos>R.sel[1])) R.sel=null;
+      if(R.playing){ stopPlay(); startPlay(); }
+    } else if(R.playing){ stopPlay(); startPlay(); }
+    R.stretched=null; updateSelInfo(); drawWave();
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  window.addEventListener('resize', ()=>{ if(!$('recView').classList.contains('hidden')) drawWave(); });
+}
+
+/* --- oynatma: döngü + perdeyi koruyan yavaşlatma (WSOLA) --- */
+function wsola(x, speed){
+  const N=2048, Hs=N/2, tol=512, win=new Float32Array(N);
+  for(let i=0;i<N;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
+  const outLen=Math.floor(x.length/speed)+N, y=new Float32Array(outLen), ws=new Float32Array(outLen);
+  let prev=0;
+  for(let k=0;;k++){
+    const out=k*Hs, nom=Math.round(k*Hs*speed);
+    if(nom+N+tol>=x.length || out+N>=outLen) break;
+    let best=nom;
+    if(k>0){
+      const nat=prev+Hs; let bc=-Infinity;
+      for(let dd=-tol; dd<=tol; dd+=8){ const p=nom+dd; if(p<0) continue; let c=0; for(let i=0;i<Hs;i+=4) c+=x[p+i]*x[nat+i]; if(c>bc){bc=c;best=p;} }
+      const b0=best; for(let p=b0-7;p<=b0+7;p++){ if(p<0) continue; let c=0; for(let i=0;i<Hs;i+=2) c+=x[p+i]*x[nat+i]; if(c>bc){bc=c;best=p;} }
+    }
+    for(let i=0;i<N;i++){ y[out+i]+=x[best+i]*win[i]; ws[out+i]+=win[i]; }
+    prev=best;
+  }
+  for(let i=0;i<outLen;i++) if(ws[i]>1e-3) y[i]/=ws[i];
+  let end=outLen; while(end>0 && ws[end-1]<=1e-3) end--;
+  return y.subarray(0,end);
+}
+function regionNow(){ return R.sel ? R.sel.slice() : [0, R.buf.duration]; }
+function getStretched(a,b){
+  const key=`${a}|${b}|${R.speed}|${R.cur?.id}`;
+  if(R.stretched && R.stretchKey===key) return R.stretched;
+  const sr=R.buf.sampleRate, s0=Math.floor(a*sr), s1=Math.floor(b*sr), n=s1-s0;
+  const mono=new Float32Array(n), ch=R.buf.numberOfChannels;
+  for(let c=0;c<ch;c++){ const d=R.buf.getChannelData(c); for(let i=0;i<n;i++) mono[i]+=d[s0+i]/ch; }
+  const y=wsola(mono, R.speed);
+  const out=audio().createBuffer(1, y.length, sr); out.copyToChannel(y,0);
+  R.stretched=out; R.stretchKey=key; return out;
+}
+function startPlay(){
+  if(!R.buf) return;
+  const c=audio(); const [a,b]=regionNow(); R.region=[a,b];
+  let start = (R.pos>=a && R.pos<b-0.02) ? R.pos : a;
+  R.loopNow = R.loop;
+  const s=c.createBufferSource();
+  if(R.speed===1){
+    s.buffer=R.buf;
+    if(R.loop){ s.loop=true; s.loopStart=a; s.loopEnd=b; s.start(0,start); }
+    else s.start(0,start,b-start);
+  } else {
+    if(b-a>120){ recMsg('Yavaşlatmak için en fazla 2 dakikalık bir bölge seç.'); return; }
+    recMsg('Yavaşlatılıyor…');
+    const st=getStretched(a,b); recMsg('Yavaşlatınca perde değişmez. Kayıtlar bu cihazda saklanır.');
+    s.buffer=st; const off=(start-a)/R.speed;
+    if(R.loop){ s.loop=true; s.loopStart=0; s.loopEnd=st.duration; s.start(0,off); }
+    else s.start(0,off);
+  }
+  s.connect(c.destination);
+  s.onended=()=>{ if(R.src===s){ R.playing=false; R.pos=a; $('rPlay').textContent='▶'; drawWave(); updateSelInfo(); } };
+  R.src=s; R.playing=true; R.ctxStart=c.currentTime; R.posStart=start;
+  $('rPlay').textContent='⏸'; rafWave();
+}
+function stopPlay(){
+  if(R.src){ R.pos=curPos(); const s=R.src; R.src=null; try{ s.stop(); }catch(e){} }
+  R.playing=false; if($('rPlay')) $('rPlay').textContent='▶';
+}
+
+/* --- düzenleme --- */
+function sliceBuffer(a,b){
+  const sr=R.buf.sampleRate, s0=Math.floor(a*sr), s1=Math.floor(b*sr), ch=R.buf.numberOfChannels;
+  const out=audio().createBuffer(ch, s1-s0, sr);
+  for(let c=0;c<ch;c++) out.copyToChannel(R.buf.getChannelData(c).subarray(s0,s1), c);
+  return out;
+}
+function wavBlob(buf){
+  const ch=buf.numberOfChannels, sr=buf.sampleRate, n=buf.length, bytes=44+n*ch*2, v=new DataView(new ArrayBuffer(bytes));
+  const w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4,bytes-8,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*ch*2,true); v.setUint16(32,ch*2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*ch*2,true);
+  const data=[...Array(ch)].map((_,c)=>buf.getChannelData(c)); let o=44;
+  for(let i=0;i<n;i++) for(let c=0;c<ch;c++){ const s=Math.max(-1,Math.min(1,data[c][i])); v.setInt16(o, s<0?s*0x8000:s*0x7fff, true); o+=2; }
+  return new Blob([v],{type:'audio/wav'});
+}
+let delArm=0;
+function bindRec(){
+  bindWave();
+  $('recStart').onclick=toggleRecord;
+  $('recFile').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; stopPlay(); recMsg('Dosya açılıyor…'); const c=await addClip(f, f.name.replace(/\.[^.]+$/,'')); if(c) recMsg('Dosya eklendi. İstediğin bölgeyi seç ve döngüye al.'); e.target.value=''; };
+  $('recName').onchange=async()=>{ if(!R.cur) return; R.cur.name=$('recName').value.trim()||R.cur.name; try{ await dbPut(R.cur); }catch(e){} renderClips(); };
+  $('rPlay').onclick=()=>{ if(!R.buf) return; if(R.playing) stopPlay(); else startPlay(); };
+  $('rLoop').onclick=()=>{ R.loop=!R.loop; $('rLoop').classList.toggle('on',R.loop); if(R.playing){ stopPlay(); startPlay(); } };
+  $('rSpeed').onchange=e=>{ R.speed=+e.target.value; R.stretched=null; if(R.playing){ stopPlay(); startPlay(); } };
+  $('rZoom').onclick=()=>{ if(!R.sel) return recMsg('Önce bir bölge seç.'); const pad=(R.sel[1]-R.sel[0])*0.15; R.view=[Math.max(0,R.sel[0]-pad), Math.min(R.buf.duration,R.sel[1]+pad)]; drawWave(); };
+  $('rAll').onclick=()=>{ if(!R.buf) return; R.view=[0,R.buf.duration]; drawWave(); };
+  $('nudge').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(!R.sel) return recMsg('Önce bir bölge seç.'); const [k,d]=b.dataset.n.split(','); const dv=+d;
+    if(k==='s') R.sel[0]=Math.max(0,Math.min(R.sel[1]-0.05,R.sel[0]+dv)); else R.sel[1]=Math.min(R.buf.duration,Math.max(R.sel[0]+0.05,R.sel[1]+dv));
+    R.stretched=null; updateSelInfo(); drawWave(); if(R.playing){ stopPlay(); startPlay(); } });
+  $('rCut').onclick=async()=>{ if(!R.sel) return recMsg('Önce kesmek istediğin bölgeyi seç.'); stopPlay(); const nb=sliceBuffer(...R.sel); const base=R.cur.name;
+    await addClip(wavBlob(nb), `${base} (kesit ${fmtT(R.sel?.[0]??0)})`); recMsg('Seçim yeni bir kayıt olarak eklendi.'); };
+  $('rTrim').onclick=async()=>{ if(!R.sel) return recMsg('Önce tutmak istediğin bölgeyi seç.'); stopPlay(); const nb=sliceBuffer(...R.sel); const blob=wavBlob(nb);
+    R.cur.blob=blob; R.cur.dur=nb.duration; try{ await dbPut(R.cur); }catch(e){} await loadClip(R.cur.id); recMsg('Seçimin dışı atıldı.'); };
+  $('rDown').onclick=()=>{ if(!R.cur) return; const a=document.createElement('a'); a.href=URL.createObjectURL(R.cur.blob);
+    const ext=(R.cur.blob.type.includes('wav')?'wav':R.cur.blob.type.includes('mp4')?'m4a':R.cur.blob.type.includes('ogg')?'ogg':R.cur.blob.type.includes('mpeg')?'mp3':'webm');
+    a.download=`${R.cur.name.replace(/[^\p{L}\p{N} _.-]/gu,'')}.${ext}`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); };
+  $('rDel').onclick=async()=>{ if(!R.cur) return;
+    if(Date.now()-delArm>4000){ delArm=Date.now(); $('rDel').textContent='Emin misin? Tekrar dokun'; setTimeout(()=>{ $('rDel').textContent='Sil'; },4000); return; }
+    delArm=0; $('rDel').textContent='Sil'; stopPlay();
+    const id=R.cur.id; try{ await dbDel(id); }catch(e){} R.clips=R.clips.filter(c=>c.id!==id); R.cur=null; R.buf=null; R.sel=null; $('recName').value='';
+    $('waveHint').textContent='Kaydet\'e bas ya da bir ses dosyası aç'; renderClips(); updateSelInfo();
+    if(R.clips.length) await loadClip(R.clips[0].id); else drawWave(); recMsg('Kayıt silindi.'); };
+}
+
 renderHome();
-window.__kulak = {ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
+window.__kulak = {R, wsola, ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
 }
 
 </script>
