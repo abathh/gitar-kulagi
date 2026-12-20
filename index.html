@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24150f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Gitar Kulağı</title>
+<meta name="claude:search" content="Telefonda gitarla kulak eğitimi uygulaması. Akort aleti, gitar sapında nota bulma ve aralık tanıma dersleri içerir; mikrofon çaldığın notayı dinleyip kontrol eder. Koyu gül ağacı rengi sap görseli ve sıralı açılan derslerden oluşur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#24150f;--bg2:#321e16;--card:#3d261c;--line:#5a3a2b;--ink:#f6eddc;--dim:#c9b49a;--acc:#3ddc84;--bad:#ff6b57;--gold:#e8c170;--str:#d9cbb0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:12px;min-height:44px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:34px;line-height:1.05;margin:8px 0 4px;font-weight:800}
+h2{font-size:24px;line-height:1.15;margin:0 0 8px}
+.dim{color:var(--dim)}
+.btn{background:var(--acc);color:#08210f;font-weight:700;padding:12px 18px;width:100%}
+.btn2{background:var(--card);border:1px solid var(--line);padding:10px 14px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ ANA EKRAN ============ -->
+<style>
+.hero{background:var(--bg2);border-bottom:1px solid var(--line)}
+.hero .wrap{padding-bottom:20px}
+.hero svg{width:100%;height:auto;display:block;margin-top:12px}
+.tunerCard{display:flex;align-items:center;gap:14px;background:var(--gold);color:#2a1a0e;border-radius:16px;padding:14px 16px;margin-top:14px;width:100%;text-align:left}
+.tunerCard b{font-size:18px;display:block}
+.tunerCard .ico{width:46px;height:46px;border-radius:50%;background:#2a1a0e;color:var(--gold);display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.unit{margin-top:22px}
+.unit h3{margin:0 0 2px;font-size:19px}
+.unit p{margin:0 0 10px;font-size:14px}
+.lesson{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);padding:12px 14px;margin-bottom:8px;text-align:left}
+.lesson .num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-weight:700;flex:none}
+.lesson.done .num{background:var(--acc);color:#08210f}
+.lesson.locked{opacity:.45}
+.lesson .t{flex:1}
+.lesson .t small{display:block;color:var(--dim);font-size:13px}
+.lesson .score{font-size:13px;color:var(--acc);font-weight:700}
+.foot{font-size:13px;color:var(--dim);margin:26px 0 10px}
+.foot button{background:none;color:var(--dim);text-decoration:underline;min-height:0;padding:0}
+</style>
+<section id="home">
+  <div class="hero"><div class="wrap">
+    <h1>Gitar Kulağı</h1>
+    <div class="dim">Sapı tanı, aralıkları duy, şarkı çıkarmaya hazırlan.</div>
+    <svg id="heroBoard" viewBox="0 0 520 120" aria-hidden="true"></svg>
+    <button class="tunerCard" id="openTuner"><span class="ico">♪</span><span><b>Akort aleti</b><span>Başlamadan önce gitarını akort et</span></span></button>
+  </div></div>
+  <div class="wrap" id="units"></div>
+  <div class="wrap foot">İlerlemen bu telefonda saklanır. <button id="resetBtn">İlerlemeyi sıfırla</button></div>
+</section>
+
+<!-- ============ AKORT ============ -->
+<style>
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg2);position:sticky;top:0;z-index:5}
+.top button{background:var(--card);width:44px;flex:none;font-size:20px}
+.top b{flex:1;font-size:18px}
+.tuner{text-align:center;padding-top:24px}
+.tnote{font-size:110px;font-weight:800;line-height:1;letter-spacing:-2px}
+.tnote sup{font-size:40px}
+.tname{font-size:20px;color:var(--dim);margin-top:2px;min-height:30px}
+.meter{position:relative;height:120px;margin:22px auto 6px;max-width:420px}
+.meter svg{width:100%;height:100%}
+.tcents{font-size:18px;font-weight:700;min-height:28px}
+.tcents.ok{color:var(--acc)}
+.strings{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:22px}
+.strings button{background:var(--card);border:1px solid var(--line);padding:8px 0;font-weight:700}
+.strings button small{display:block;font-weight:400;color:var(--dim);font-size:11px}
+.strings button.on{border-color:var(--gold);background:#4d321f}
+.strings button.ok{border-color:var(--acc);background:#1f4a2f}
+.micmsg{margin-top:18px;font-size:14px;color:var(--dim)}
+</style>
+<section id="tunerView" class="hidden">
+  <div class="top"><button data-back aria-label="Geri">‹</button><b>Akort aleti</b></div>
+  <div class="wrap tuner">
+    <div class="tnote" id="tNote">–</div>
+    <div class="tname" id="tName">Bir teli çal</div>
+    <div class="meter"><svg id="tMeter" viewBox="0 0 300 130"></svg></div>
+    <div class="tcents" id="tCents"></div>
+    <div class="strings" id="tStrings"></div>
+    <div class="micmsg">Standart akort: kalından inceye Mi La Re Sol Si Mi (E A D G B E). Telin adına dokunursan referans sesi çalar.</div>
+    <button class="btn hidden" id="tMicBtn" style="margin-top:16px">Mikrofonu aç</button>
+  </div>
+</section>
+
+<!-- ============ DERS ============ -->
+<style>
+.lessonBody{padding-bottom:30px}
+.intro p{margin:0 0 12px}
+.intro .tip{background:var(--card);border-left:4px solid var(--gold);padding:10px 12px;border-radius:8px;font-size:15px}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.ex button{background:var(--card);border:1px solid var(--line);padding:8px 12px;font-size:14px}
+.phase{display:flex;gap:6px;margin:4px 0 14px}
+.phase i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.phase i.on{background:var(--gold)}.phase i.ok{background:var(--acc)}.phase i.no{background:var(--bad)}
+.q{font-size:22px;font-weight:700;line-height:1.25;margin:6px 0 4px}
+.qsub{color:var(--dim);font-size:15px;min-height:24px}
+.board{margin:14px -4px;overflow-x:auto}
+.board svg{display:block;width:100%;min-width:360px;height:auto}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.choices button{background:var(--card);border:1px solid var(--line);padding:12px 8px;font-weight:600}
+.choices button.right{background:#1f4a2f;border-color:var(--acc)}
+.choices button.wrong{background:#5a241c;border-color:var(--bad)}
+.row{display:flex;gap:8px;margin-top:12px}
+.row button{flex:1}
+.listen{display:flex;justify-content:center;margin:10px 0}
+.listen button{background:var(--gold);color:#2a1a0e;font-weight:800;border-radius:50%;width:84px;height:84px;font-size:30px}
+.heard{text-align:center;margin-top:14px}
+.heard .big{font-size:54px;font-weight:800;line-height:1}
+.heard .lvl{height:8px;background:var(--line);border-radius:4px;overflow:hidden;max-width:260px;margin:10px auto 0}
+.heard .lvl i{display:block;height:100%;width:0;background:var(--acc);transition:width .08s}
+.fb{min-height:28px;text-align:center;font-weight:700;margin-top:10px}
+.fb.ok{color:var(--acc)}.fb.no{color:var(--bad)}
+.result{text-align:center;padding-top:30px}
+.result .big{font-size:64px;font-weight:800}
+.small{font-size:13px}
+</style>
+<section id="lessonView" class="hidden">
+  <div class="top"><button data-back aria-label="Geri">‹</button><b id="lTitle"></b></div>
+  <div class="wrap lessonBody" id="lBody"></div>
+</section>
+
+<script>
+{
+/* ================= Müzik temelleri ================= */
+const PC = ['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+const PCL = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const NATURAL = [0,2,4,5,7,9,11];
+const OPEN = [64,59,55,50,45,40];           // 1. tel (ince mi) .. 6. tel (kalın Mi)
+const STR_NAME = ['1. tel','2. tel','3. tel','4. tel','5. tel','6. tel'];
+const nn = m => `${PC[((m%12)+12)%12]} (${PCL[((m%12)+12)%12]})`;
+const pcOf = m => ((m%12)+12)%12;
+const hz = m => 440*Math.pow(2,(m-69)/12);
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const INTERVALS = {
+  1:{n:'Küçük 2\'li (yarım ses)',f:1,acc:'küçük 2\'lisini (yarım ses)'}, 2:{n:'Büyük 2\'li (tam ses)',f:2,acc:'büyük 2\'lisini (tam ses)'},
+  3:{n:'Küçük 3\'lü',f:3,acc:'küçük 3\'lüsünü'}, 4:{n:'Büyük 3\'lü',f:4,acc:'büyük 3\'lüsünü'},
+  5:{n:'Tam 4\'lü',f:5,acc:'tam 4\'lüsünü'}, 7:{n:'Tam 5\'li',f:7,acc:'tam 5\'lisini'},
+  8:{n:'Küçük 6\'lı',f:8,acc:'küçük 6\'lısını'}, 9:{n:'Büyük 6\'lı',f:9,acc:'büyük 6\'lısını'},
+  10:{n:'Küçük 7\'li',f:10,acc:'küçük 7\'lisini'}, 11:{n:'Büyük 7\'li',f:11,acc:'büyük 7\'lisini'}, 12:{n:'Oktav',f:12,acc:'oktavını'}
+};
+
+/* ================= Ses: Karplus-Strong gitar sesi ================= */
+let ac = null;
+const bufCache = new Map();
+function audio(){ if(!ac){ ac = new (window.AudioContext||window.webkitAudioContext)(); } if(ac.state==='suspended') ac.resume(); return ac; }
+function pluckBuffer(m){
+  if(bufCache.has(m)) return bufCache.get(m);
+  const c = audio(), sr = c.sampleRate, len = Math.floor(sr*2.2);
+  const b = c.createBuffer(1,len,sr), d = b.getChannelData(0);
+  const p = Math.max(2, Math.round(sr/hz(m)));
+  const ring = new Float32Array(p);
+  for(let i=0;i<p;i++) ring[i] = Math.random()*2-1;
+  // biraz yumuşatılmış başlangıç (pena)
+  for(let k=0;k<2;k++) for(let i=1;i<p;i++) ring[i]=0.5*(ring[i]+ring[i-1]);
+  const decay = m<52 ? 0.996 : 0.994;
+  let idx=0;
+  for(let i=0;i<len;i++){
+    const nxt=(idx+1)%p;
+    const v=ring[idx];
+    d[i]=v*0.5;
+    ring[idx]=decay*0.5*(v+ring[nxt]);
+    idx=nxt;
+  }
+  bufCache.set(m,b); return b;
+}
+let playingUntil = 0;
+function playNote(m, when=0, dur=1.6){
+  const c = audio(), t = c.currentTime + when + 0.02;
+  const s = c.createBufferSource(); s.buffer = pluckBuffer(m);
+  const g = c.createGain(); g.gain.setValueAtTime(0.9,t); g.gain.setTargetAtTime(0,t+dur,0.08);
+  s.connect(g).connect(c.destination); s.start(t); s.stop(t+dur+0.5);
+  playingUntil = Math.max(playingUntil, performance.now() + (when+dur)*1000 + 250);
+}
+function playSeq(ms, gap=0.7, dur=0.9){ ms.forEach((m,i)=>playNote(m,i*gap,dur)); }
+
+/* ================= Mikrofon ve perde tespiti (YIN) ================= */
+const mic = {on:false, an:null, buf:null, listeners:new Set(), raf:0, last:null};
+async function startMic(){
+  if(mic.on) return true;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ return false; }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const c = audio();
+    const src = c.createMediaStreamSource(stream);
+    const an = c.createAnalyser(); an.fftSize = 4096; src.connect(an);
+    mic.an = an; mic.buf = new Float32Array(an.fftSize); mic.on = true;
+    loop(); return true;
+  }catch(e){ console.warn(e); return false; }
+}
+function yin(buf, sr){
+  let rms=0; for(let i=0;i<buf.length;i++) rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/buf.length);
+  if(rms<0.008) return {f:0, rms};
+  const W = 2048, tauMin = Math.floor(sr/1100), tauMax = Math.min(Math.floor(sr/65), buf.length-W-1);
+  const d = new Float32Array(tauMax+1);
+  for(let tau=1;tau<=tauMax;tau++){
+    let s=0; for(let i=0;i<W;i++){ const x=buf[i]-buf[i+tau]; s+=x*x; } d[tau]=s;
+  }
+  let run=0; d[0]=1;
+  for(let tau=1;tau<=tauMax;tau++){ run+=d[tau]; d[tau]=d[tau]*tau/(run||1); }
+  let tau=-1;
+  for(let t=tauMin;t<=tauMax;t++){
+    if(d[t]<0.12){ while(t+1<=tauMax && d[t+1]<d[t]) t++; tau=t; break; }
+  }
+  if(tau<0) return {f:0, rms};
+  const a=d[tau-1]??d[tau], b=d[tau], c=d[tau+1]??d[tau];
+  const shift = (a-2*b+c)!==0 ? 0.5*(a-c)/(a-2*b+c) : 0;
+  return {f: sr/(tau+shift), rms, conf:1-b};
+}
+function loop(){
+  mic.an.getFloatTimeDomainData(mic.buf);
+  const r = yin(mic.buf, ac.sampleRate);
+  let info = {rms:r.rms, f:0};
+  if(r.f>60 && r.f<1200 && performance.now()>playingUntil){
+    const midiF = 69+12*Math.log2(r.f/440), m = Math.round(midiF);
+    info = {rms:r.rms, f:r.f, midi:m, cents:(midiF-m)*100};
+  }
+  mic.last = info;
+  mic.listeners.forEach(fn=>fn(info));
+  mic.raf = requestAnimationFrame(loop);
+}
+
+/* Kararlı nota algılayıcı: aynı perde sınıfı ~0.3 sn sürünce tetikler */
+function makeDetector(onNote){
+  let cur=null, since=0, fired=false;
+  return info => {
+    const now = performance.now();
+    if(!info.midi){ if(cur!==null && now-since>150){ cur=null; fired=false; } return; }
+    if(info.midi!==cur){ cur=info.midi; since=now; fired=false; return; }
+    if(!fired && now-since>280){ fired=true; onNote(info.midi); }
+  };
+}
+
+/* ================= Gitar sapı çizimi ================= */
+function boardSVG({frets=12, marks=[], tap=false, small=false}={}){
+  const W=520, H=small?120:168, x0=34, nutW=6, fw=(W-x0-10)/frets, top=small?14:20, gap=(H-top-(small?14:30))/5;
+  const fx = f => f===0 ? x0-14 : x0+nutW+(f-0.5)*fw;
+  let s = `<rect x="${x0}" y="${top-8}" width="${W-x0-6}" height="${gap*5+16}" rx="4" fill="#3b2318"/>`;
+  [3,5,7,9].forEach(f=>{ if(f<=frets) s+=`<circle cx="${x0+nutW+(f-0.5)*fw}" cy="${top+gap*2.5}" r="5" fill="#6b4a36"/>`; });
+  if(frets>=12) s+=`<circle cx="${x0+nutW+11.5*fw}" cy="${top+gap*1.5}" r="5" fill="#6b4a36"/><circle cx="${x0+nutW+11.5*fw}" cy="${top+gap*3.5}" r="5" fill="#6b4a36"/>`;
+  s += `<rect x="${x0}" y="${top-8}" width="${nutW}" height="${gap*5+16}" fill="#efe6d2"/>`;
+  for(let f=1;f<=frets;f++){ const x=x0+nutW+f*fw; s+=`<line x1="${x}" y1="${top-8}" x2="${x}" y2="${top+gap*5+8}" stroke="#b9a37a" stroke-width="2"/>`; }
+  for(let i=0;i<6;i++){ const y=top+i*gap; s+=`<line x1="${x0}" y1="${y}" x2="${W-6}" y2="${y}" stroke="#d9cbb0" stroke-width="${1+i*0.45}"/>`;
+    if(!small) s+=`<text x="8" y="${y+4}" font-size="11" fill="#c9b49a">${PCL[pcOf(OPEN[i])]}</text>`; }
+  if(!small) for(let f=1;f<=frets;f++) if([3,5,7,9,12].includes(f)) s+=`<text x="${x0+nutW+(f-0.5)*fw}" y="${H-6}" font-size="11" fill="#c9b49a" text-anchor="middle">${f}</text>`;
+  if(tap) for(let i=0;i<6;i++) for(let f=0;f<=frets;f++){
+    s+=`<rect data-s="${i}" data-f="${f}" x="${fx(f)-fw/2}" y="${top+i*gap-gap/2}" width="${fw}" height="${gap}" fill="transparent" style="cursor:pointer"/>`;
+  }
+  marks.forEach(mk=>{ const y=top+mk.s*gap, x=fx(mk.f);
+    s+=`<circle cx="${x}" cy="${y}" r="${small?8:11}" fill="${mk.c||'#e8c170'}" stroke="#24150f" stroke-width="2"/>`;
+    if(mk.t) s+=`<text x="${x}" y="${y+4}" font-size="10" font-weight="700" fill="#24150f" text-anchor="middle">${esc(mk.t)}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gitar sapı">${s}</svg>`;
+}
+
+/* ================= Dersler ================= */
+// Ünite 1: sap · Ünite 2: aralıklar
+const UNITS = [
+  {title:'Ünite 1 · Sapı tanı', desc:'Notaların sapın neresinde olduğunu öğren.', lessons:[
+    {id:'u1l1', t:'Boş teller', s:'Altı telin adı', kind:'open'},
+    {id:'u1l2', t:'6. tel (kalın Mi)', s:'0–12. perde arası doğal notalar', kind:'string', strings:[5]},
+    {id:'u1l3', t:'5. tel (La)', s:'0–12. perde arası doğal notalar', kind:'string', strings:[4]},
+    {id:'u1l4', t:'4. ve 3. tel', s:'Re ve Sol telleri', kind:'string', strings:[3,2]},
+    {id:'u1l5', t:'2. ve 1. tel', s:'Si ve ince mi telleri', kind:'string', strings:[1,0]},
+    {id:'u1l6', t:'Diyezler ve oktavlar', s:'Bütün notalar, her yerde', kind:'any'},
+  ]},
+  {title:'Ünite 2 · Aralıklar', desc:'İki nota arasındaki mesafeyi duy ve gitarda bul.', lessons:[
+    {id:'u2l1', t:'Yarım ses, tam ses', s:'1 ve 2 perde', kind:'int', set:[1,2]},
+    {id:'u2l2', t:'5\'li ve oktav', s:'7 ve 12 perde', kind:'int', set:[7,12]},
+    {id:'u2l3', t:'Büyük ve küçük 3\'lü', s:'4 ve 3 perde — majör/minörün kalbi', kind:'int', set:[3,4]},
+    {id:'u2l4', t:'Tam 4\'lü', s:'5 perde, 3\'lü ve 5\'li ile karışık', kind:'int', set:[5,3,4,7]},
+    {id:'u2l5', t:'2\'li ve 6\'lılar', s:'2, 8 ve 9 perde', kind:'int', set:[2,8,9,7]},
+    {id:'u2l6', t:'7\'liler', s:'10 ve 11 perde', kind:'int', set:[10,11,12,9]},
+    {id:'u2l7', t:'İnen aralıklar', s:'Hepsi, yukarıdan aşağı', kind:'int', set:[2,3,4,5,7,12], down:true},
+  ]},
+];
+const ALL = UNITS.flatMap(u=>u.lessons);
+const Q_PER_PHASE = 10, PASS = 8;
+
+// Aralık çapaları: telifsiz ezgilerin ilk notaları
+const ANCHORS = {
+  1:{song:'Für Elise (Beethoven) açılışı', notes:[76,75,76,75]},
+  2:{song:'Frère Jacques', notes:[60,62,64,60]},
+  3:{song:'Greensleeves', notes:[57,60,62,64]},
+  4:{song:'When the Saints Go Marching In', notes:[60,64,65,67]},
+  5:{song:'Gelin marşı (Wagner)', notes:[60,65,65,65]},
+  7:{song:'Twinkle Twinkle Little Star', notes:[60,60,67,67]},
+  9:{song:'My Bonnie Lies Over the Ocean', notes:[60,69,67,65]},
+  12:{song:'Oktav: aynı nota, bir kat yukarıda', notes:[57,69]},
+};
+
+const INTRO = {
+  open:`<p>Gitarın altı teli var. Kalından inceye: <b>Mi La Re Sol Si Mi</b> (E A D G B E). Tel numaraları ters sayılır: en ince tel <b>1. tel</b>, en kalın tel <b>6. tel</b>.</p>
+  <p class="tip">Akılda kalsın: "<b>M</b>ehmet <b>L</b>ale <b>R</b>enkli <b>S</b>ol <b>S</b>esli <b>M</b>i" ya da İngilizce "<b>E</b>very <b>A</b>pple <b>D</b>oes <b>G</b>o <b>B</b>ad <b>E</b>ventually".</p>`,
+  string:`<p>Doğal notalar sırayla <b>Do Re Mi Fa Sol La Si</b> (C D E F G A B). Aralarında genelde <b>2 perde</b> var. İki istisna: <b>Mi–Fa</b> ve <b>Si–Do</b> arası sadece <b>1 perde</b>.</p>
+  <p class="tip">Bir telin boş sesini bilirsen gerisini sayarak bulursun. 12. perde, boş telin bir oktav yukarısıdır; aynı nota adı tekrar eder.</p>`,
+  any:`<p>İki doğal nota arasında 2 perde varsa aradaki perde <b>diyez (#)</b> notadır: Do ile Re arasındaki perde <b>Do#</b>.</p>
+  <p class="tip">Aynı nota sapta birçok yerde çıkar. Bir notayı bulmanın kısa yolu: 6. telde bulduğun notanın <b>2 tel aşağı, 2 perde ileri</b>si aynı notanın bir üst oktavıdır.</p>`,
+};
+function intIntro(L){
+  const parts = L.set.filter((v,i,a)=>a.indexOf(v)===i).map(k=>`<b>${INTERVALS[k].n}</b> = ${INTERVALS[k].f} perde`).join(' · ');
+  const base = `<p>Aralık, iki nota arasındaki mesafedir. Gitarda bunu perde sayarak ölçersin: aynı telde 1 perde = yarım ses.</p><p>${parts}</p>`;
+  const tips = {
+    'u2l1':'<p class="tip">Yarım ses gergin, birbirine sürtünen bir sestir. Tam ses daha rahat, bir basamak çıkmak gibi.</p>',
+    'u2l2':'<p class="tip">5\'li güçlü ve boş duyulur; power chord\'lar sadece kök + 5\'liden oluşur. Oktavda iki nota neredeyse kaynaşır.</p>',
+    'u2l3':'<p class="tip">Büyük 3\'lü parlak, küçük 3\'lü hüzünlü. Majör akoru minörden ayıran tek nota budur.</p>',
+    'u2l4':'<p class="tip">4\'lü "açık, bir şey başlıyor" hissi verir. 5\'liyle karıştırma: 4\'lü bir perde daha kısa.</p>',
+    'u2l5':'<p class="tip">Büyük 6\'lı geniş ve tatlı, küçük 6\'lı daha karanlık. 2\'li ise tek basamaklık adım.</p>',
+    'u2l6':'<p class="tip">Büyük 7\'li oktava çok yakın, gergin. Küçük 7\'li blues ve rock\'ta "dominant" sesin parçası.</p>',
+    'u2l7':'<p class="tip">Aynı aralıklar, ama ikinci nota bu sefer <b>aşağıda</b>. Kök yine ilk çalan nota.</p>',
+  };
+  return base + (tips[L.id]||'');
+}
+
+/* ================= İlerleme kaydı ================= */
+const KEY='gitarKulagi.v1';
+let progress = {};
+try{ progress = JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ progress={}; }
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(progress)); }catch(e){} };
+const unlocked = i => i===0 || !!progress[ALL[i-1].id]?.done;
+
+/* ================= Ekran yönetimi ================= */
+let cleanup = null;
+function show(id){
+  if(cleanup){ cleanup(); cleanup=null; }
+  ['home','tunerView','lessonView'].forEach(s=>$(s).classList.toggle('hidden', s!==id));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{ show('home'); renderHome(); }));
+
+function renderHome(){
+  $('heroBoard').innerHTML = new DOMParser().parseFromString(boardSVG({small:true, marks:[{s:5,f:3,t:'G'},{s:4,f:2,t:'B'},{s:3,f:0,t:'D'},{s:0,f:3,t:'G'},{s:1,f:0,t:'B'},{s:2,f:0,t:'G'}]}),'image/svg+xml').documentElement.innerHTML;
+  let gi = 0;
+  $('units').innerHTML = UNITS.map(u=>`<div class="unit"><h3>${u.title}</h3><p class="dim">${u.desc}</p>${u.lessons.map(L=>{
+    const i = gi++, p = progress[L.id], open = unlocked(i);
+    return `<button class="lesson ${p?.done?'done':''} ${open?'':'locked'}" data-i="${i}" ${open?'':'aria-disabled="true"'}>
+      <span class="num">${p?.done?'✓':(open?i+1:'🔒')}</span><span class="t">${L.t}<small>${L.s}</small></span>
+      ${p?.best!=null?`<span class="score">${p.best}%</span>`:''}</button>`;}).join('')}</div>`).join('');
+  $('units').querySelectorAll('.lesson').forEach(b=>b.addEventListener('click',()=>{
+    const i=+b.dataset.i; if(!unlocked(i)){ b.animate?.([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:200}); return; }
+    openLesson(i);
+  }));
+}
+$('resetBtn').addEventListener('click',()=>{
+  const b=$('resetBtn');
+  if(b.dataset.confirm){ progress={}; save(); renderHome(); b.textContent='İlerlemeyi sıfırla'; delete b.dataset.confirm; }
+  else { b.dataset.confirm='1'; b.textContent='Emin misin? Tekrar dokun'; setTimeout(()=>{ b.textContent='İlerlemeyi sıfırla'; delete b.dataset.confirm; },4000); }
+});
+
+/* ================= Akort aleti ================= */
+const TUNE = [40,45,50,55,59,64];
+$('openTuner').addEventListener('click', openTuner);
+async function openTuner(){
+  show('tunerView');
+  $('tStrings').innerHTML = TUNE.map((m,i)=>`<button data-m="${m}">${PCL[pcOf(m)]}<small>${6-i}. tel</small></button>`).join('');
+  $('tStrings').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>playNote(+b.dataset.m,0,2)));
+  drawMeter(null);
+  const ok = await startMic();
+  $('tMicBtn').classList.toggle('hidden', ok);
+  if(!ok){ $('tName').textContent='Mikrofona izin verilmedi'; $('tMicBtn').onclick=async()=>{ if(await startMic()){ $('tMicBtn').classList.add('hidden'); $('tName').textContent='Bir teli çal'; } }; }
+  let smooth=null, lastSeen=0;
+  const fn = info => {
+    if(!info.midi){ if(performance.now()-lastSeen>900){ $('tNote').textContent='–'; $('tName').textContent='Bir teli çal'; $('tCents').textContent=''; drawMeter(null); markString(null); } return; }
+    lastSeen=performance.now();
+    const f = info.f;
+    // en yakın tel
+    let best=0, bd=1e9; TUNE.forEach((m,i)=>{ const d=Math.abs(12*Math.log2(f/hz(m))); if(d<bd){bd=d;best=i;} });
+    const target = TUNE[best];
+    let cents = 1200*Math.log2(f/hz(target));
+    if(Math.abs(cents)>250) cents = info.cents; // tellerden uzaksa kromatik
+    smooth = smooth==null ? cents : smooth*0.75 + cents*0.25;
+    const shownMidi = Math.abs(1200*Math.log2(f/hz(target)))<=250 ? target : info.midi;
+    $('tNote').innerHTML = esc(PCL[pcOf(shownMidi)]);
+    $('tName').textContent = `${PC[pcOf(shownMidi)]} · ${Math.abs(1200*Math.log2(f/hz(target)))<=250 ? (6-best)+'. tel' : 'kromatik'}`;
+    const ok = Math.abs(smooth)<=5;
+    $('tCents').textContent = ok ? 'Akortlu ✓' : (smooth<0 ? `${Math.round(-smooth)} cent pes — sıkıştır` : `${Math.round(smooth)} cent tiz — gevşet`);
+    $('tCents').className = 'tcents' + (ok?' ok':'');
+    drawMeter(smooth, ok); markString(best, ok);
+  };
+  mic.listeners.add(fn);
+  cleanup = () => mic.listeners.delete(fn);
+}
+function markString(i, ok){ $('tStrings').querySelectorAll('button').forEach((b,k)=>{ b.classList.toggle('on', k===i && !ok); b.classList.toggle('ok', k===i && !!ok); }); }
+function drawMeter(c, ok){
+  const cx=150, cy=120, R=100;
+  let s='';
+  for(let v=-50; v<=50; v+=10){ const a=(v/50)*Math.PI/3; const x1=cx+Math.sin(a)*R, y1=cy-Math.cos(a)*R, x2=cx+Math.sin(a)*(R-(v%50===0?18:10)), y2=cy-Math.cos(a)*(R-(v%50===0?18:10));
+    s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${v===0?'#3ddc84':'#c9b49a'}" stroke-width="${v===0?4:2}"/>`; }
+  s+=`<text x="${cx-R*0.9}" y="${cy+4}" fill="#c9b49a" font-size="12">pes</text><text x="${cx+R*0.9}" y="${cy+4}" fill="#c9b49a" font-size="12" text-anchor="end">tiz</text>`;
+  if(c!=null){ const a=Math.max(-1,Math.min(1,c/50))*Math.PI/3; s+=`<line x1="${cx}" y1="${cy}" x2="${cx+Math.sin(a)*(R-6)}" y2="${cy-Math.cos(a)*(R-6)}" stroke="${ok?'#3ddc84':'#e8c170'}" stroke-width="5" stroke-linecap="round"/>`; }
+  s+=`<circle cx="${cx}" cy="${cy}" r="8" fill="#e8c170"/>`;
+  $('tMeter').innerHTML = s;
+}
+
+/* ================= Ders akışı ================= */
+function openLesson(i){
+  const L = ALL[i];
+  show('lessonView');
+  $('lTitle').textContent = `${i+1}. ${L.t}`;
+  const intro = L.kind==='int' ? intIntro(L) : INTRO[L.kind];
+  let ex = '';
+  if(L.kind==='open') ex = `<div class="ex">${OPEN.map((m,s)=>`<button data-play="${m}">${STR_NAME[s]} · ${nn(m)}</button>`).join('')}</div>`;
+  if(L.kind==='int') ex = `<div class="ex">${L.set.filter((v,k,a)=>a.indexOf(v)===k).map(k=>ANCHORS[k]?`<button data-anchor="${k}">▶ ${INTERVALS[k].n}: ${ANCHORS[k].song}</button>`:`<button data-intv="${k}">▶ ${INTERVALS[k].n}</button>`).join('')}</div>`;
+  const marks = L.kind==='string' ? L.strings.flatMap(s=>NATURAL.flatMap(pc=>{ const out=[]; for(let f=0;f<=12;f++) if(pcOf(OPEN[s]+f)===pc) out.push({s,f,t:PCL[pc]}); return out; })) : (L.kind==='open'?OPEN.map((m,s)=>({s,f:0,t:PCL[pcOf(m)]})):[]);
+  $('lBody').innerHTML = `<div class="intro"><h2>${L.t}</h2>${intro}</div>${ex}
+    ${marks.length?`<div class="board">${boardSVG({marks})}</div>`:''}
+    <button class="btn" id="startQ">Başla: önce ${L.kind==='int'?'dinle':'bul'}, sonra çal</button>
+    <p class="dim small" style="text-align:center">Her bölümde ${Q_PER_PHASE} soru. ${PASS} doğru yaparsan sonraki ders açılır.</p>`;
+  $('lBody').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playNote(+b.dataset.play,0,1.8));
+  $('lBody').querySelectorAll('[data-anchor]').forEach(b=>b.onclick=()=>playSeq(ANCHORS[+b.dataset.anchor].notes,0.45,0.5));
+  $('lBody').querySelectorAll('[data-intv]').forEach(b=>b.onclick=()=>playSeq([57,57+(+b.dataset.intv)],0.7,1.0));
+  $('startQ').onclick = () => runPhase(i, 'listen', []);
+}
+
+/* --- soru üreticiler --- */
+function genListen(L){
+  if(L.kind==='open'){ const s=Math.floor(Math.random()*6); return {prompt:'Hangi boş tel çaldı?', sub:'Sesi tekrar dinlemek için butona bas', play:()=>playNote(OPEN[s],0,1.8),
+    choices:OPEN.map((m,k)=>({label:`${STR_NAME[k]} · ${PCL[pcOf(m)]}`, ok:k===s})), reveal:[{s,f:0,c:'#3ddc84'}]}; }
+  if(L.kind==='string' || L.kind==='any'){
+    const s = L.kind==='string' ? rnd(L.strings) : Math.floor(Math.random()*6);
+    const pool = []; for(let f=0;f<=12;f++){ const pc=pcOf(OPEN[s]+f); if(L.kind==='any'||NATURAL.includes(pc)) pool.push(f); }
+    const f = rnd(pool), pc = pcOf(OPEN[s]+f);
+    const others = shuffle((L.kind==='any'?[...Array(12).keys()]:NATURAL).filter(x=>x!==pc)).slice(0,3);
+    return {prompt:'İşaretli nota hangisi?', sub:`${STR_NAME[s]}, ${f}. perde`, board:[{s,f}], play:()=>playNote(OPEN[s]+f,0,1.4),
+      choices:shuffle([pc,...others]).map(x=>({label:`${PC[x]} (${PCL[x]})`, ok:x===pc})), reveal:[{s,f,c:'#3ddc84',t:PCL[pc]}]};
+  }
+  // aralık
+  const k = rnd(L.set), root = 52 + Math.floor(Math.random()*10);
+  const notes = L.down ? [root+12, root+12-k] : [root, root+k];
+  const opts = L.set.filter((v,j,a)=>a.indexOf(v)===j);
+  return {prompt: L.down ? 'İnen aralık hangisi?' : 'Hangi aralık?', sub:'İki nota sırayla çalar', play:()=>playSeq(notes,0.75,1.0),
+    choices: opts.map(x=>({label:INTERVALS[x].n, ok:x===k})), autoplay:true};
+}
+function genPlay(L){
+  if(L.kind==='open'){ const s=Math.floor(Math.random()*6); const pc=pcOf(OPEN[s]);
+    return {prompt:`${STR_NAME[s]}i boş çal`, sub:`Bu tel: ${nn(OPEN[s])}`, target:pc, reveal:[{s,f:0,c:'#3ddc84'}]}; }
+  if(L.kind==='string'){ const s=rnd(L.strings); const pc=rnd(NATURAL);
+    const fs=[]; for(let f=0;f<=12;f++) if(pcOf(OPEN[s]+f)===pc) fs.push(f);
+    return {prompt:`${STR_NAME[s]}de ${PC[pc]} (${PCL[pc]}) çal`, sub:'Sapta bul ve çal', target:pc, reveal:fs.map(f=>({s,f,c:'#3ddc84',t:PCL[pc]}))}; }
+  if(L.kind==='any'){ const pc=Math.floor(Math.random()*12);
+    const all=[]; for(let s=0;s<6;s++) for(let f=0;f<=12;f++) if(pcOf(OPEN[s]+f)===pc) all.push({s,f,c:'#3ddc84',t:PCL[pc]});
+    return {prompt:`${PC[pc]} (${PCL[pc]}) çal`, sub:'Herhangi bir telde, herhangi bir oktavda', target:pc, reveal:all}; }
+  // aralık: kökü göster ve çal, hedef aralığı istet
+  const k = rnd(L.set);
+  const s = L.down ? rnd([0,1,2,3]) : rnd([5,4,3,2]);
+  const f = L.down ? 5+Math.floor(Math.random()*6) : Math.floor(Math.random()*6);
+  const root = OPEN[s]+f, tgt = L.down ? root-k : root+k;
+  // hedefin aynı teldeki ya da yakın teldeki konumu
+  const pos=[]; for(let ss=0;ss<6;ss++){ const ff=tgt-OPEN[ss]; if(ff>=0&&ff<=12&&Math.abs(ff-f)<=5) pos.push({s:ss,f:ff,c:'#3ddc84',t:PCL[pcOf(tgt)]}); }
+  return {prompt: L.down ? `Kökün ${INTERVALS[k].acc} aşağıda çal` : `Kökün ${INTERVALS[k].acc} çal`,
+    sub:`Kök: ${nn(root)} · ${STR_NAME[s]}, ${f}. perde (${INTERVALS[k].f} perde ${L.down?'aşağı':'yukarı'})`, target:pcOf(tgt), board:[{s,f,c:'#e8c170',t:'K'}], playRoot:root, reveal:pos.length?pos:[{s,f:Math.max(0,Math.min(12,f+(L.down?-k:k))),c:'#3ddc84'}]};
+}
+
+/* --- bölüm çalıştırıcı --- */
+function runPhase(li, phase, prevResults){
+  const L = ALL[li];
+  const results = [];
+  let qi = 0, q = null, answered = false, firstTry = true, wrongShown = false, qStart = 0;
+  const body = $('lBody');
+  const phaseLabel = phase==='listen' ? (L.kind==='int'?'Dinle':'Bul') : 'Çal';
+
+  async function next(){
+    if(qi>=Q_PER_PHASE) return finishPhase();
+    answered=false; firstTry=true; wrongShown=false; qStart=performance.now();
+    if(phase==='play') det = makeDetector(onDet);  // önceki sorudan çınlayan notayı sayma
+    q = phase==='listen' ? genListen(L) : genPlay(L);
+    render();
+    if(phase==='listen' && q.autoplay) setTimeout(()=>q.play(),250);
+    if(phase==='play' && q.playRoot!=null) setTimeout(()=>playNote(q.playRoot,0,1.2),250);
+  }
+  function bar(){ return `<div class="phase">${[...Array(Q_PER_PHASE)].map((_,k)=>`<i class="${k<results.length?(results[k]?'ok':'no'):(k===qi?'on':'')}"></i>`).join('')}</div>`; }
+  function render(){
+    const head = `<div class="dim small">${phaseLabel} · ${qi+1}/${Q_PER_PHASE}</div>${bar()}<div class="q">${esc(q.prompt)}</div><div class="qsub">${esc(q.sub||'')}</div>`;
+    if(phase==='listen'){
+      body.innerHTML = head + (q.play && (L.kind==='int'||L.kind==='open')?`<div class="listen"><button id="replay" aria-label="Tekrar dinle">▶</button></div>`:'')
+        + (q.board?`<div class="board" id="bd">${boardSVG({marks:q.board})}</div>`:'')
+        + `<div class="choices">${q.choices.map((c,k)=>`<button data-k="${k}">${esc(c.label)}</button>`).join('')}</div><div class="fb" id="fb"></div><div class="row hidden" id="nextRow"><button class="btn" id="nextBtn">Devam</button></div>`;
+      const rp=$('replay'); if(rp) rp.onclick=()=>q.play();
+      body.querySelectorAll('.choices button').forEach(b=>b.onclick=()=>choose(+b.dataset.k,b));
+    } else {
+      body.innerHTML = head + `<div class="board" id="bd">${boardSVG({marks:q.board||[], tap:true})}</div>
+        <div class="heard"><div class="big" id="heard">…</div><div class="dim small" id="heardSub">Dinliyorum — çal</div><div class="lvl"><i id="lvl"></i></div></div>
+        <div class="fb" id="fb"></div>
+        <div class="row">${q.playRoot!=null?'<button class="btn2" id="rootBtn">▶ Kökü çal</button>':''}<button class="btn2" id="skipBtn">Bilmiyorum</button></div>
+        <div class="row hidden" id="nextRow"><button class="btn" id="nextBtn">Devam</button></div>
+        <p class="dim small" id="micHelp">Mikrofon çalışmazsa sapta notanın yerine dokunarak da cevap verebilirsin.</p>`;
+      if($('rootBtn')) $('rootBtn').onclick=()=>playNote(q.playRoot,0,1.2);
+      $('skipBtn').onclick=()=>{ if(answered) return; firstTry=false; complete(false,'Doğru yerler sapta yeşil.'); };
+      $('bd').querySelectorAll('rect[data-s]').forEach(r=>r.addEventListener('click',()=>{ if(answered) return; const m=OPEN[+r.dataset.s]+(+r.dataset.f); playNote(m,0,1.0); judge(m,true); }));
+    }
+    const nb=$('nextBtn'); if(nb) nb.onclick=()=>{ qi++; next(); };
+  }
+  function choose(k, btn){
+    if(answered) return;
+    const c=q.choices[k];
+    if(c.ok){ btn.classList.add('right'); complete(firstTry,''); }
+    else { btn.classList.add('wrong'); firstTry=false; $('fb').textContent='Olmadı, tekrar dene'; $('fb').className='fb no'; if(q.play) q.play(); }
+  }
+  function judge(m, tapped){
+    if(answered) return;
+    if(pcOf(m)===q.target){ complete(firstTry, `${nn(m)} ✓`); }
+    else if(!wrongShown || tapped){ wrongShown=true; firstTry=false; $('fb').textContent=`Bu ${nn(m)} — tekrar dene`; $('fb').className='fb no'; }
+  }
+  function complete(ok, msg){
+    answered=true; results.push(ok);
+    $('fb').textContent = ok ? ('Doğru! '+msg).trim() : (msg||'Doğru cevap işaretlendi');
+    $('fb').className = 'fb '+(ok?'ok':'no');
+    if(!ok && q.choices){ body.querySelectorAll('.choices button').forEach((b,k)=>{ if(q.choices[k].ok) b.classList.add('right'); }); }
+    if(q.reveal && $('bd')) $('bd').innerHTML = boardSVG({marks:[...(q.board||[]).filter(m=>m.t==='K'), ...q.reveal]});
+    else if(q.reveal && phase==='listen' && L.kind==='open'){ /* tel listesi zaten gösteriyor */ }
+    $('nextRow').classList.remove('hidden');
+    const sk=$('skipBtn'); if(sk) sk.disabled=true;
+    $('nextBtn').focus();
+    if(phase==='play' && ok) setTimeout(()=>{ if(answered && $('nextBtn')){ qi++; next(); } }, 1100);
+  }
+
+  // mikrofon
+  let det=null, lvlFn=null, onDet=null;
+  if(phase==='play'){
+    onDet = m=>{ if(answered || performance.now()-qStart<700 || !$('heard')) return; $('heard').textContent=PCL[pcOf(m)]; $('heardSub').textContent=PC[pcOf(m)]; judge(m,false); };
+    det = makeDetector(onDet);
+    lvlFn = info => { const el=$('lvl'); if(el) el.style.width=Math.min(100,info.rms*700)+'%'; if(info.midi && !answered && $('heard')) { $('heard').textContent=PCL[pcOf(info.midi)]; } det(info); };
+    startMic().then(ok=>{ if(ok) mic.listeners.add(lvlFn); else { const h=$('micHelp'); if(h) h.textContent='Mikrofon açılamadı (https gerekli ve izin verilmeli). Sapta dokunarak cevap ver.'; } });
+    cleanup = () => { mic.listeners.delete(lvlFn); };
+  }
+
+  function finishPhase(){
+    if(lvlFn) mic.listeners.delete(lvlFn);
+    const score = results.filter(Boolean).length;
+    if(phase==='listen'){
+      body.innerHTML = `<div class="result"><div class="dim">${phaseLabel} bölümü</div><div class="big">${score}/${Q_PER_PHASE}</div>
+        <p>${score>=PASS?'Güzel! Şimdi gitarı eline al: aynı şeyi çalarak yapacaksın.':'Biraz daha pratik iyi olur ama devam edebilirsin; ders çal bölümünden sonra değerlendirilir.'}</p>
+        <button class="btn" id="go">Çal bölümüne geç</button><div class="row"><button class="btn2" id="again">Bu bölümü tekrarla</button></div></div>`;
+      $('go').onclick=()=>runPhase(li,'play',results);
+      $('again').onclick=()=>runPhase(li,'listen',[]);
+    } else {
+      const s1 = prevResults.filter(Boolean).length, s2 = score;
+      const pass = s1>=PASS && s2>=PASS;
+      const pct = Math.round(100*(s1+s2)/(2*Q_PER_PHASE));
+      const p = progress[L.id] || {};
+      p.best = Math.max(p.best||0, pct); if(pass) p.done = true; progress[L.id]=p; save();
+      const nextOpen = li+1<ALL.length && pass;
+      body.innerHTML = `<div class="result"><div class="dim">Ders sonucu</div><div class="big">%${pct}</div>
+        <p>${phase==='play'?`Bul/Dinle: ${s1}/${Q_PER_PHASE} · Çal: ${s2}/${Q_PER_PHASE}`:''}</p>
+        <p>${pass?(nextOpen?'Tebrikler, sonraki ders açıldı!':'Tebrikler, bu üniteleri bitirdin!'):`Geçmek için iki bölümde de en az ${PASS} doğru gerekiyor. Tekrar dene, her seferinde kolaylaşacak.`}</p>
+        ${nextOpen?'<button class="btn" id="nextL">Sonraki ders</button>':''}
+        <div class="row"><button class="btn2" id="retry">Dersi tekrarla</button><button class="btn2" id="homeB">Ana ekran</button></div></div>`;
+      if(nextOpen) $('nextL').onclick=()=>openLesson(li+1);
+      $('retry').onclick=()=>openLesson(li);
+      $('homeB').onclick=()=>{ show('home'); renderHome(); };
+    }
+  }
+  next();
+}
+
+renderHome();
+}
+</script>
+</body>
+</html>
