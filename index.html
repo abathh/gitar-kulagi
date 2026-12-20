@@ -249,6 +249,8 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 <!-- ============ KAYIT ============ -->
 <style>
 .recwrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.fxbtn{background:#3a2c12;border-color:var(--gold);color:var(--gold);font-weight:700}
+.fxbtn:disabled{opacity:.5}
 .recside{display:flex;flex-direction:column;gap:12px;min-width:0}
 .fx{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:4px 12px}
 .fx summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--gold);list-style-position:inside}
@@ -304,7 +306,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .nudge{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim);flex-wrap:wrap}
 .nudge button{min-height:36px;padding:4px 10px;font-size:13px}
 @media (min-width:900px){ .recwrap{grid-template-columns:300px minmax(0,1fr);padding:24px}
-  .reclist .items{flex-direction:column;overflow-y:auto;max-height:14vh} .reclist .it{min-width:0;width:100%}
+  .reclist .items{flex-direction:column;overflow-y:auto;max-height:calc(100vh - 260px)} .reclist .it{min-width:0;width:100%}
 }
 @media (max-width:719px){ .recwrap{gap:10px;padding:10px 12px} .recmain{gap:9px} .transport .play{width:54px;height:54px;font-size:20px}
   .transport button,.edits button{padding:7px 10px;font-size:14px;min-height:40px} .recbtn{padding:8px 16px} .reclist{padding:8px} .reclist h3{display:none}
@@ -316,22 +318,6 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
   <div class="recwrap">
     <aside class="recside">
       <div class="reclist"><h3>Kayıtlar</h3><div class="items" id="recItems"></div></div>
-      <details class="fx" id="fx">
-        <summary>✨ Sesi güzelleştir <span class="dim small">· klasik gitar</span></summary>
-        <p class="dim small fxnote">Her işlem seçili kaydın güzelleştirilmiş bir kopyasını oluşturur, orijinal bozulmaz.</p>
-        <div class="fxrow"><div class="fxh"><b>Seviye</b><span class="dim small">Kaydı bozmadan en yüksek seviyeye çeker</span></div>
-          <label class="fxs">Hedef <input type="range" id="fxNormV" min="0" max="100" value="80"><output id="fxNormO"></output></label><button class="btn2" data-fx="norm">Uygula</button></div>
-        <div class="fxrow"><div class="fxh"><b>Kompresör</b><span class="dim small">Sessiz notaları yükseltir, sesi dolgunlaştırır</span></div>
-          <label class="fxs">Güç <input type="range" id="fxCompV" min="0" max="100" value="40"><output id="fxCompO"></output></label><button class="btn2" data-fx="comp">Uygula</button></div>
-        <div class="fxrow"><div class="fxh"><b>Ses rengi</b><span class="dim small">Uğultuyu keser, gövde sesini ve tel parlaklığını geri verir</span></div>
-          <label class="fxs">Miktar <input type="range" id="fxEqV" min="0" max="100" value="60"><output id="fxEqO"></output></label><button class="btn2" data-fx="eq">Uygula</button></div>
-        <div class="fxrow"><div class="fxh"><b>Gürültü</b><span class="dim small">Oda uğultusunu kaydın en sessiz yerinden öğrenip çıkarır</span></div>
-          <label class="fxs">Güç <input type="range" id="fxNrV" min="0" max="100" value="50"><output id="fxNrO"></output></label><button class="btn2" data-fx="nr">Uygula</button></div>
-        <div class="fxrow"><div class="fxh"><b>Yankı</b><span class="dim small">Kuru sesi odaya yayar (dinlemek için)</span></div>
-          <label class="fxs">Miktar <input type="range" id="fxRevV" min="0" max="100" value="35"><output id="fxRevO"></output></label><button class="btn2" data-fx="rev">Uygula</button></div>
-        <button class="btn" id="fxAll">Önerilen zincir: gürültü → ses rengi → kompresör → seviye</button>
-        <p class="small fxstat" id="fxStat"></p>
-      </details>
     </aside>
     <div class="recmain">
       <div class="recbar">
@@ -353,6 +339,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
         <button class="btn2" id="rAll">Tümü</button>
       </div>
       <div class="edits">
+        <button class="btn2 fxbtn" id="rFx">✨ Sesi güzelleştir</button>
         <button class="btn2" id="rCut">✂ Seçimi yeni kayıt yap</button>
         <button class="btn2" id="rTrim">Seçim dışını at</button>
         <button class="btn2" id="rDown">⬇ İndir</button>
@@ -395,7 +382,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 </nav>
 <script>
 {
-const APP_VERSION = '1.7 · 20.12.2026';
+const APP_VERSION = '1.8 · 20.12.2026';
 /* ================================================================
    Gitar Kulağı — kulak eğitimi uygulaması
    ================================================================ */
@@ -1720,7 +1707,7 @@ const normTarget = v => -6 + 5.5*v/100;            // -6 dB ... -0.5 dB
 const fxLabel = {norm:v=>`${normTarget(v).toFixed(1)} dB`, comp:v=>`%${v}`, eq:v=>`%${v}`, nr:v=>`%${v}`, rev:v=>`%${v}`};
 const fxName = {norm:'seviye', comp:'kompresör', eq:'ses rengi', nr:'temiz', rev:'yankı'};
 const sleep0 = () => new Promise(r=>setTimeout(r,0));
-const fxStat = t => { $('fxStat').textContent = t; };
+const fxStat = t => { recMsg(t); };
 
 function peakOf(buf){ let p=0; for(let c=0;c<buf.numberOfChannels;c++){ const d=buf.getChannelData(c); for(let i=0;i<d.length;i++){ const a=Math.abs(d[i]); if(a>p) p=a; } } return p; }
 function scaleBuf(buf, g){ for(let c=0;c<buf.numberOfChannels;c++){ const d=buf.getChannelData(c); for(let i=0;i<d.length;i++) d[i]*=g; } return buf; }
@@ -1755,9 +1742,11 @@ async function fxEq(buf, v){
   const a=v/100, p0=peakOf(buf);
   const out = await renderOffline(buf, (oc,src)=>{
     const f = (type, freq, gain=0, Q=0.7) => { const b=oc.createBiquadFilter(); b.type=type; b.frequency.value=freq; b.gain.value=gain; b.Q.value=Q; return b; };
-    const chain = [f('highpass',75,0,0.7), f('highpass',75,0,0.7),   // gövdenin altındaki uğultu ve tutma sesleri
-      f('lowshelf',170,5*a), f('peaking',450,-3*a,1.0),              // tablet mikrofonunun kaybettiği gövde sesi, kutu sesi azaltma
-      f('peaking',2800,3*a,0.9), f('highshelf',9000,3*a)];            // naylon tel netliği ve hava
+    const chain = [f('highpass',40,0,0.7),                          // sadece masa/tutma uğultusu; 82 Hz'lik kalın Mi'ye dokunmaz
+      f('lowshelf',130,5.5*a),                                       // tablet mikrofonunun kaybettiği bas
+      f('peaking',230,3*a,0.9),                                      // gövde, sıcaklık
+      f('peaking',850,2.5*a,0.8),                                    // orta frekanslar: dolgunluk ve öne çıkma
+      f('peaking',2600,1.5*a,1.0), f('highshelf',6500,3*a)];         // tel netliği ve biraz hava (boğuk olmasın)
     let n=src; for(const b of chain){ n.connect(b); n=b; } return n;
   });
   const p=peakOf(out); if(p>0) scaleBuf(out, Math.min(Math.pow(10,-1/20), p0)/p);
@@ -1847,28 +1836,23 @@ async function runFx(list){
   if(fxBusy) return;
   if(!R.cur || !R.buf){ fxStat('Önce bir kayıt seç ya da kaydet.'); return; }
   if(R.buf.duration>420){ fxStat('Bu kayıt çok uzun: önce istediğin bölümü kesip (✂) onu güzelleştir.'); return; }
-  stopPlay(); fxBusy=true; $('fx').classList.add('busy');
+  stopPlay(); fxBusy=true; $('rFx').disabled=true;
   const t0=performance.now();
   try{
     let b=R.buf;
-    for(const k of list){ fxStat(`${fxName[k][0].toUpperCase()+fxName[k].slice(1)} uygulanıyor…`); await sleep0(); b = await FX[k](b, FXV[k]); }
+    for(const k of list){ fxStat(`Güzelleştiriliyor: ${fxName[k]}…`); await sleep0(); b = await FX[k](b, FXV[k]); }
     const base = R.cur.name.replace(/ · (güzel|seviye|kompresör|ses rengi|temiz|yankı)$/,'');
+    if(R.cur.name.endsWith(' · güzel')){ fxStat('Bu kayıt zaten güzelleştirilmiş. Orijinalini seçip tekrar dene.'); fxBusy=false; $('rFx').disabled=false; return; }
     const tag = list.length>1 ? 'güzel' : fxName[list[0]];
     fxStat('Kaydediliyor…'); await sleep0();
     await addClip(wavBlob(b), `${base} · ${tag}`);
-    fxStat(`Tamam (${((performance.now()-t0)/1000).toFixed(1)} sn). Yeni kayıt listede; orijinaliyle karşılaştırabilirsin.`);
+    fxStat(`Hazır: "${base} · güzel" listeye eklendi. Orijinali de duruyor, ikisini karşılaştırabilirsin.`);
   }catch(e){ console.error(e); fxStat('İşlem yapılamadı: '+e.message); }
-  fxBusy=false; $('fx').classList.remove('busy');
+  fxBusy=false; $('rFx').disabled=false;
 }
 function bindFx(){
-  for(const [k,id] of Object.entries(FX_IDS)){
-    const inp=$(id), out=inp.nextElementSibling;
-    inp.value=FXV[k]; out.textContent=fxLabel[k](FXV[k]);
-    inp.oninput=()=>{ FXV[k]=+inp.value; out.textContent=fxLabel[k](FXV[k]); try{ localStorage.setItem(FX_KEY, JSON.stringify(FXV)); }catch(e){} };
-  }
-  $('fx').querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>runFx([b.dataset.fx]));
-  $('fxAll').onclick=()=>runFx(['nr','eq','comp','norm']);
-  if(window.matchMedia('(min-width:900px)').matches) $('fx').open = true;
+  FXV.nr=40; FXV.eq=100; FXV.comp=40; FXV.norm=91;   // sabit, dengeli ayarlar (seviye: -1 dB)
+  $('rFx').onclick=()=>runFx(['nr','eq','comp','norm']);
 }
 
 
