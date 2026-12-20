@@ -29,10 +29,13 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .btn{background:var(--acc);color:#08210f;font-weight:700;padding:12px 18px;width:100%}
 .btn2{background:var(--card);border:1px solid var(--line);padding:10px 14px}
 .hidden{display:none!important}
+.updbar{flex:none;display:flex;gap:12px;align-items:center;justify-content:center;background:var(--acc);color:#08210f;font-weight:700;padding:8px 12px}
+.updbar button{background:#08210f;color:var(--acc);min-height:36px;padding:4px 14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="updBar" class="updbar hidden"><span>Yeni sürüm hazır</span><button id="updNow">Şimdi yenile</button></div>
 <main id="views">
 
 <!-- ============ ANA EKRAN ============ -->
@@ -63,7 +66,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
     <svg id="heroBoard" viewBox="0 0 520 120" aria-hidden="true"></svg>
   </div></div>
   <div class="wrap" id="units"></div>
-  <div class="wrap foot">İlerlemen bu cihazda saklanır. <button id="resetBtn">İlerlemeyi sıfırla</button></div>
+  <div class="wrap foot">İlerlemen bu cihazda saklanır. <button id="resetBtn">İlerlemeyi sıfırla</button><br><span id="verLbl"></span> · <button id="updBtn">Güncellemeyi kontrol et</button></div>
 </section>
 
 <!-- ============ AKORT ============ -->
@@ -392,6 +395,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 </nav>
 <script>
 {
+const APP_VERSION = '1.7 · 20.12.2026';
 /* ================================================================
    Gitar Kulağı — kulak eğitimi uygulaması
    ================================================================ */
@@ -1866,6 +1870,22 @@ function bindFx(){
   $('fxAll').onclick=()=>runFx(['nr','eq','comp','norm']);
   if(window.matchMedia('(min-width:900px)').matches) $('fx').open = true;
 }
+
+
+/* ================= Sürüm ve güncelleme ================= */
+$('verLbl').textContent = 'Sürüm ' + APP_VERSION;
+async function checkUpdate(manual){
+  try{
+    const r = await fetch(location.pathname + '?kontrol=' + Date.now(), {cache:'no-store'});
+    const t = await r.text(); const m = t.match(/APP_VERSION = '([^']+)'/);
+    if(m && m[1] !== APP_VERSION){ $('updBar').querySelector('span').textContent = `Yeni sürüm hazır (${m[1]})`; $('updBar').classList.remove('hidden'); }
+    else if(manual) $('updBtn').textContent = 'En güncel sürümdesin ✓';
+  }catch(e){ if(manual) $('updBtn').textContent = 'Kontrol edilemedi (internet?)'; }
+}
+$('updBtn').onclick = () => checkUpdate(true);
+$('updNow').onclick = () => location.replace(location.pathname + '?v=' + Date.now());
+checkUpdate(false);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible') checkUpdate(false); });
 
 renderHome();
 window.__kulak = {FX, FXV, peakOf, wavBlob, runFx, openLesson, runPhase, M, MS, R, wsola, ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
