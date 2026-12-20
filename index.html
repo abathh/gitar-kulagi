@@ -1197,7 +1197,8 @@ async function dbAll(){ const d=await db(); return new Promise((res,rej)=>{ cons
 async function dbPut(o){ const d=await db(); return new Promise((res,rej)=>{ const t=d.transaction('clips','readwrite'); t.objectStore('clips').put(o); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
 async function dbDel(id){ const d=await db(); return new Promise((res,rej)=>{ const t=d.transaction('clips','readwrite'); t.objectStore('clips').delete(id); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
 const fmtT = t => { t=Math.max(0,t); const m=Math.floor(t/60), s=t-m*60; return `${m}:${s<10?'0':''}${s.toFixed(1)}`; };
-const recMsg = t => { $('recMsg').textContent = t; };
+const recMsg = t => { $('recMsg').textContent = t; $('recMsg').style.color=''; };
+const recErr = t => { const m=$('recMsg'); m.textContent = t; m.style.color='#ff6b57'; $('recTime').textContent='⚠ Kayıt başlamadı — aşağıdaki mesaja bak'; m.scrollIntoView({block:'center',behavior:'smooth'}); };
 
 let recInit=false;
 async function openRec(){
@@ -1238,10 +1239,13 @@ async function addClip(blob, name){
 async function toggleRecord(){
   if(R.mr){ R.mr.stop(); return; }
   stopPlay();
-  if(!(await startMic()) || !mic.stream){ recMsg('Mikrofon açılamadı. Adres https olmalı ve mikrofon izni verilmeli.'); return; }
+  audio(); // ses sistemini dokunuşun içinde başlat (iPhone/Safari için şart)
+  if(!window.MediaRecorder){ recErr('Bu tarayıcı ses kaydını desteklemiyor. Android\'de Chrome, iPhone\'da Safari kullan.'); return; }
+  if(!window.isSecureContext){ recErr('Kayıt için sayfa https adresinden açılmalı.'); return; }
+  if(!(await startMic()) || !mic.stream){ recErr('Mikrofon açılamadı. Tarayıcıda bu siteye mikrofon izni ver (adres çubuğundaki kilit simgesi → İzinler → Mikrofon). Claude uygulamasının içindeki önizlemede mikrofon hiç çalışmaz.'); return; }
   const types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];
   const type=types.find(t=>window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-  try{ R.mr = new MediaRecorder(mic.stream, type?{mimeType:type, audioBitsPerSecond:128000}:undefined); }catch(e){ recMsg('Bu tarayıcı kayıt yapamıyor.'); return; }
+  try{ R.mr = new MediaRecorder(mic.stream, type?{mimeType:type, audioBitsPerSecond:128000}:undefined); }catch(e){ try{ R.mr = new MediaRecorder(mic.stream); }catch(e2){ recErr('Bu tarayıcı kayıt yapamıyor: '+e2.message); return; } }
   R.chunks=[]; R.recT0=performance.now();
   R.mr.ondataavailable=e=>{ if(e.data.size) R.chunks.push(e.data); };
   R.mr.onstop=async()=>{
@@ -1412,7 +1416,7 @@ function bindRec(){
   $('recStart').onclick=toggleRecord;
   $('recFile').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; stopPlay(); recMsg('Dosya açılıyor…'); const c=await addClip(f, f.name.replace(/\.[^.]+$/,'')); if(c) recMsg('Dosya eklendi. İstediğin bölgeyi seç ve döngüye al.'); e.target.value=''; };
   $('recName').onchange=async()=>{ if(!R.cur) return; R.cur.name=$('recName').value.trim()||R.cur.name; try{ await dbPut(R.cur); }catch(e){} renderClips(); };
-  $('rPlay').onclick=()=>{ if(!R.buf) return; if(R.playing) stopPlay(); else startPlay(); };
+  $('rPlay').onclick=()=>{ audio(); if(!R.buf) return; if(R.playing) stopPlay(); else startPlay(); };
   $('rLoop').onclick=()=>{ R.loop=!R.loop; $('rLoop').classList.toggle('on',R.loop); if(R.playing){ stopPlay(); startPlay(); } };
   $('rSpeed').onchange=e=>{ R.speed=+e.target.value; R.stretched=null; if(R.playing){ stopPlay(); startPlay(); } };
   $('rZoom').onclick=()=>{ if(!R.sel) return recMsg('Önce bir bölge seç.'); const pad=(R.sel[1]-R.sel[0])*0.15; R.view=[Math.max(0,R.sel[0]-pad), Math.min(R.buf.duration,R.sel[1]+pad)]; drawWave(); };
