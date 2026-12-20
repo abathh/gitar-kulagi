@@ -16,8 +16,9 @@
 <style>
 :root{--bg:#24150f;--bg2:#321e16;--card:#3d261c;--line:#5a3a2b;--ink:#f6eddc;--dim:#c9b49a;--acc:#3ddc84;--bad:#ff6b57;--gold:#e8c170;--str:#d9cbb0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left);min-height:100vh}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;height:100%}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#views{flex:1;min-height:0;overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:12px;min-height:44px}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:16px}
@@ -31,6 +32,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 </style>
 </head>
 <body>
+<main id="views">
 
 <!-- ============ ANA EKRAN ============ -->
 <style>
@@ -91,11 +93,20 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .top .seg button{width:auto;min-height:38px;padding:6px 22px;background:none;color:var(--dim);font-weight:600;font-size:15px;border-radius:9px}
 .top .seg button.on{background:var(--gold);color:#2a1a0e}
 .seg button.on{background:var(--gold);color:#2a1a0e}
-.metro{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
-.mvis{display:flex;flex-direction:column;align-items:center;gap:10px}
-.mvis svg{width:min(260px,62vw);height:auto;display:block}
+.metro{max-width:1100px;margin:0 auto;padding:12px 16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.mvis{display:flex;flex-direction:column;align-items:center;gap:8px}
+.mhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;width:100%}
+.mhead svg{width:min(130px,34vw);height:auto;display:block}
+.mbpm{display:flex;flex-direction:column;gap:8px;align-items:center}
+.tapr{justify-content:center}
+.mhint{text-align:center}
+.mline{display:flex;align-items:center;gap:8px}
+.mline .lbl{flex:none;width:54px;font-size:13px;color:var(--dim)}
+.mline input{flex:1}
+.mrow.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.mrow.scroll .chip{flex:none;white-space:nowrap}
 .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.dots button{width:46px;height:46px;border-radius:50%;background:var(--bg2);border:2px solid var(--line);color:var(--dim);font-weight:800;font-size:15px;padding:0;transition:transform .06s}
+.dots button{width:44px;height:44px;border-radius:50%;background:var(--bg2);border:2px solid var(--line);color:var(--dim);font-weight:800;font-size:15px;padding:0;transition:transform .06s}
 .dots button.l2{background:#5a3f1f;border-color:var(--gold);color:var(--gold)}
 .dots button.l15{background:#463020;border-color:#b8955a;color:#d8b878}
 .dots button.l1{background:var(--card);border-color:#7a5a45;color:var(--ink)}
@@ -105,32 +116,38 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .bpmrow{display:flex;align-items:center;justify-content:center;gap:10px}
 .bpmrow button{width:52px;height:52px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:24px;font-weight:700}
 .bpm{text-align:center;min-width:130px}
-.bpm b{font-size:60px;line-height:1;font-weight:800;display:block;font-variant-numeric:tabular-nums}
+.bpm b{font-size:52px;line-height:1;font-weight:800;display:block;font-variant-numeric:tabular-nums}
 .bpm span{color:var(--dim);font-size:14px}
 .mctl input[type=range]{width:100%;accent-color:var(--gold);height:32px}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.mrow .lbl{font-size:13px;color:var(--dim);width:100%}
-.chip{background:var(--card);border:1px solid var(--line);padding:8px 12px;font-size:14px;min-height:42px}
+
+.chip{background:var(--card);border:1px solid var(--line);padding:6px 12px;font-size:14px;min-height:42px;line-height:1.2}
 .chip.on{background:#4d321f;border-color:var(--gold);color:var(--gold)}
-.mstart{background:var(--acc);color:#08210f;font-weight:800;font-size:20px;padding:14px;width:100%;border-radius:14px}
+.mstart{background:var(--acc);color:#08210f;font-weight:800;font-size:20px;padding:12px;width:100%;border-radius:14px}
 .mstart.on{background:var(--bad);color:#fff}
-@media (min-width:900px){ .metro{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);align-items:start;padding:24px} .mvis svg{width:280px} }
+@media (min-width:720px){ .mhead svg{width:min(200px,26vw)} .metro{padding:20px 28px;gap:18px} .mctl{gap:16px} }
+@media (min-width:1000px){ .metro{grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr);align-items:center;min-height:100%}
+  .mhead{grid-template-columns:1fr;justify-items:center} .mhead svg{width:min(230px,32vh)} .mrow.scroll{flex-wrap:wrap;overflow:visible} }
 </style>
     <div class="metro">
       <div class="mvis">
-        <svg id="mSvg" viewBox="0 0 240 300" aria-label="Metronom"></svg>
+        <div class="mhead">
+          <svg id="mSvg" viewBox="0 0 240 300" aria-label="Metronom"></svg>
+          <div class="mbpm">
+            <div class="bpmrow"><button id="mMinus" aria-label="Yavaşlat">−</button><div class="bpm"><b id="mBpm">100</b><span id="mTempoName">Moderato</span></div><button id="mPlus" aria-label="Hızlandır">+</button></div>
+            <div class="mrow tapr"><button class="chip" id="mTap">Tempoya dokun</button><span class="dim small" id="mTapInfo"></span></div>
+          </div>
+        </div>
         <div class="dots" id="mDots"></div>
-        <div class="dim small">Vuruşlara dokunarak vurguyu değiştir: güçlü → orta → normal → sessiz</div>
+        <div class="dim small mhint">Vuruşa dokun: güçlü → orta → normal → sessiz</div>
       </div>
       <div class="mctl">
-        <div class="bpmrow"><button id="mMinus" aria-label="Yavaşlat">−</button><div class="bpm"><b id="mBpm">100</b><span id="mTempoName">Moderato</span></div><button id="mPlus" aria-label="Hızlandır">+</button></div>
         <input type="range" id="mRange" min="30" max="250" value="100" aria-label="Tempo">
-        <div class="mrow"><button class="chip" id="mTap">Tempoya dokun (tap)</button><span class="dim small" id="mTapInfo"></span></div>
         <button class="mstart" id="mStart">Başlat</button>
-        <div class="mrow"><span class="lbl">Kalıp</span><div class="mrow" id="mPats"></div></div>
-        <div class="mrow"><span class="lbl">Vuruşu böl</span><div class="mrow" id="mSubs"></div></div>
-        <div class="mrow"><span class="lbl">Ses</span><div class="mrow" id="mSounds"></div></div>
-        <div class="mrow"><span class="lbl">Ses seviyesi</span><input type="range" id="mVol" min="0" max="1" step="0.05" value="0.8" aria-label="Ses seviyesi"></div>
+        <div class="mline"><span class="lbl">Kalıp</span><div class="mrow scroll" id="mPats"></div></div>
+        <div class="mline"><span class="lbl">Böl</span><div class="mrow scroll" id="mSubs"></div></div>
+        <div class="mline"><span class="lbl">Ses</span><div class="mrow scroll" id="mSounds"></div></div>
+        <div class="mline"><span class="lbl">Seviye</span><input type="range" id="mVol" min="0" max="1" step="0.05" value="0.8" aria-label="Ses seviyesi"></div>
       </div>
     </div>
   </div>
@@ -207,6 +224,20 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .trybtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .trybtns button{background:var(--bg2);border:1px dashed var(--line);font-size:13px;padding:6px 10px;min-height:38px}
 .pill{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;margin:2px}
+/* Ekrana sığdırma */
+.chordbox svg{width:70px}
+.chordbox{gap:8px;margin:6px 0}
+@media (min-width:720px){ .chordbox svg{width:96px} }
+@media (orientation:landscape) and (max-height:900px){
+  .board{margin:6px -4px}
+  .board svg{height:min(25vh,200px);width:auto;max-width:100%;min-width:0;margin:0 auto}
+  .heard{margin-top:2px} .heard .big{font-size:34px} .heard .lvl{margin-top:6px}
+  .seqchips{margin:6px 0} .fb{margin-top:4px;min-height:24px} .row{margin-top:8px}
+  #micHelp{display:none}
+  .listen{margin:4px 0} .listen button{width:72px;height:72px;font-size:26px}
+  .q{font-size:24px;margin:2px 0}
+  .lessonBody{padding-top:10px}
+}
 </style>
 <!-- ============ KAYIT ============ -->
 <style>
@@ -229,7 +260,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .rtime{font-variant-numeric:tabular-nums;color:var(--dim);font-size:15px}
 .nameIn{flex:1;min-width:160px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;font-size:16px;padding:9px 12px}
 .wavebox{position:relative;background:#1a0f0b;border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
-.wavebox canvas{display:block;width:100%;height:200px}
+.wavebox canvas{display:block;width:100%;height:clamp(130px,26vh,260px)}
 .wavehint{position:absolute;inset:auto 0 6px 0;text-align:center;font-size:12px;color:var(--dim);pointer-events:none}
 .selinfo{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
 .transport{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -243,7 +274,11 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 .nudge button{min-height:36px;padding:4px 10px;font-size:13px}
 @media (min-width:900px){ .recwrap{grid-template-columns:260px minmax(0,1fr);padding:24px}
   .reclist .items{flex-direction:column;overflow:visible} .reclist .it{min-width:0;width:100%}
-  .wavebox canvas{height:260px} }
+}
+@media (max-width:719px){ .recwrap{gap:10px;padding:10px 12px} .recmain{gap:9px} .transport .play{width:54px;height:54px;font-size:20px}
+  .transport button,.edits button{padding:7px 10px;font-size:14px;min-height:40px} .recbtn{padding:8px 16px} .reclist{padding:8px} .reclist h3{display:none}
+  .nudge button{min-height:34px;padding:2px 9px} .nudge{gap:4px} .nstep{display:none} #recMsg{margin:0;font-size:13px}
+  .wavebox canvas{height:clamp(120px,21vh,200px)} .recbar{gap:6px} .nameIn{min-width:120px;padding:7px 10px} }
 </style>
 <section id="recView" class="hidden">
   <div class="top"><b>Kayıt ve döngü</b></div>
@@ -257,10 +292,10 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
         <input class="nameIn" id="recName" placeholder="Kayıt adı" aria-label="Kayıt adı">
       </div>
       <div class="wavebox" id="waveBox"><canvas id="wave"></canvas><div class="wavehint" id="waveHint">Kaydet'e bas ya da bir ses dosyası aç</div></div>
-      <div class="selinfo"><span id="selInfo">Seçim yok — dalga üzerinde parmağını sürükleyerek bölge seç</span><span id="posInfo">0:00.0</span></div>
+      <div class="selinfo"><span id="selInfo">Seçim yok — dalgada sürükleyerek bölge seç</span><span id="posInfo">0:00.0</span></div>
       <div class="nudge" id="nudge"><span>Başlangıç</span><button class="btn2" data-n="s,-0.05">−</button><button class="btn2" data-n="s,0.05">+</button>
         <span style="margin-left:8px">Bitiş</span><button class="btn2" data-n="e,-0.05">−</button><button class="btn2" data-n="e,0.05">+</button>
-        <span class="dim small">(50 ms adım)</span></div>
+        <span class="dim small nstep">(50 ms adım)</span></div>
       <div class="transport">
         <button class="play" id="rPlay" aria-label="Oynat">▶</button>
         <button class="btn2 tg on" id="rLoop">⟲ Döngü</button>
@@ -279,9 +314,10 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
   </div>
 </section>
 
+</main>
 <!-- ============ ALT MENÜ ============ -->
 <style>
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#1a0f0b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav{flex:none;z-index:20;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#1a0f0b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .nav button{border-radius:0;background:none;color:var(--dim);padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;min-height:64px}
 .nav button svg{width:26px;height:26px}
 .nav button.on{color:var(--gold)}
@@ -758,7 +794,7 @@ function show(id){
   ['home','tunerView','lessonView','recView'].forEach(s=>$(s).classList.toggle('hidden', s!==id));
   if(id!=='recView' && R && R.playing) stopPlay();
   markNav(id);
-  window.scrollTo(0,0);
+  $('views').scrollTop=0;
 }
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{ show('home'); renderHome(); }));
 
@@ -1061,7 +1097,7 @@ function runPhase(li, phase, prevResults){
     q = phase==='listen' ? gen.listen(L) : gen.play(L);
     det = makeDetector(onNote);
     cdet = q.mode==='chord' ? makeChordDetector(q.cands, onChord) : null;
-    render();
+    render(); $('views').scrollTop=0;
     if(phase==='listen' && q.autoplay) setTimeout(()=>q.play(),250);
     if(phase==='play' && q.playRoot && (q.autoRoot || L.kind==='int')) setTimeout(()=>q.playRoot(),300);
   }
@@ -1186,6 +1222,7 @@ function runPhase(li, phase, prevResults){
     if(q.mode==='seq' && $('chips')) [...$('chips').children].forEach((c,k)=>{ c.textContent=PC[q.targets[k]]; });
     $('nextRow').classList.remove('hidden');
     ['skipBtn','recBtn'].forEach(id=>{ if($(id)) $(id).disabled=true; });
+    if($('skipBtn')) $('skipBtn').parentElement.classList.add('hidden'); // yerini Devam alsın, ekran taşmasın
     if(phase==='play' && ok) setTimeout(()=>{ if(answered && $('nextBtn') && results.length===qi+1){ qi++; next(); } }, 1300);
   }
 
@@ -1364,7 +1401,7 @@ function curPos(){
 }
 function rafWave(){ if(!R.playing) return; drawWave(); $('posInfo').textContent=fmtT(curPos()); requestAnimationFrame(rafWave); }
 function updateSelInfo(){
-  $('selInfo').textContent = R.sel ? `Seçim: ${fmtT(R.sel[0])} – ${fmtT(R.sel[1])} (${(R.sel[1]-R.sel[0]).toFixed(2)} sn)` : 'Seçim yok — dalga üzerinde parmağını sürükleyerek bölge seç';
+  $('selInfo').textContent = R.sel ? `Seçim: ${fmtT(R.sel[0])} – ${fmtT(R.sel[1])} (${(R.sel[1]-R.sel[0]).toFixed(2)} sn)` : 'Seçim yok — dalgada sürükleyerek bölge seç';
   $('posInfo').textContent = fmtT(curPos());
 }
 
@@ -1625,7 +1662,7 @@ function renderMetro(){
 }
 
 renderHome();
-window.__kulak = {M, MS, R, wsola, ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
+window.__kulak = {openLesson, runPhase, M, MS, R, wsola, ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
 }
 
 </script>
