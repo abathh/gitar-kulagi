@@ -383,7 +383,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 </nav>
 <script>
 {
-const APP_VERSION = '1.9 · 20.12.2026';
+const APP_VERSION = '2.0 · 20.12.2026';
 /* ================================================================
    Gitar Kulağı — kulak eğitimi uygulaması
    ================================================================ */
@@ -1706,7 +1706,7 @@ const FXV = Object.assign({norm:80, comp:40, eq:60, nr:50, rev:35}, (()=>{ try{ 
 const FX_IDS = {norm:'fxNormV', comp:'fxCompV', eq:'fxEqV', nr:'fxNrV', rev:'fxRevV'};
 const normTarget = v => -6 + 5.5*v/100;            // -6 dB ... -0.5 dB
 const fxLabel = {norm:v=>`${normTarget(v).toFixed(1)} dB`, comp:v=>`%${v}`, eq:v=>`%${v}`, nr:v=>`%${v}`, rev:v=>`%${v}`};
-const fxName = {norm:'seviye', comp:'kompresör', eq:'ses rengi', nr:'temiz', rev:'yankı'};
+const fxName = {norm:'seviye', comp:'kompresör', eq:'ses rengi', nr:'temiz', rev:'yankı', wide:'stereo'};
 const sleep0 = () => new Promise(r=>setTimeout(r,0));
 const fxStat = t => { recMsg(t); };
 
@@ -1831,7 +1831,33 @@ async function fxRev(buf, v){
   return out;
 }
 
-const FX = {norm:fxNorm, comp:fxComp, eq:fxEq, nr:fxNr, rev:fxRev};
+
+/* 6) Stereo genişletme: mono kaydı iki kanala açar. Bas ortada kalır; iki kanal toplanınca orijinal mono ses geri gelir. */
+async function fxWide(buf, v){
+  const sr=buf.sampleRate, n=buf.length;
+  // zaten gerçek stereo ise dokunma
+  if(buf.numberOfChannels>1){
+    const a=buf.getChannelData(0), b=buf.getChannelData(1); let d=0, e=0;
+    for(let i=0;i<n;i+=8){ d+=(a[i]-b[i])**2; e+=a[i]*a[i]+b[i]*b[i]; }
+    if(d > 0.02*e) return buf;
+  }
+  const mono=new Float32Array(n), ch=buf.numberOfChannels;
+  for(let c=0;c<ch;c++){ const x=buf.getChannelData(c); for(let i=0;i<n;i++) mono[i]+=x[i]/ch; }
+  const mbuf=new AudioBuffer({numberOfChannels:1, length:n, sampleRate:sr}); mbuf.copyToChannel(mono,0);
+  // yan sinyal: 300 Hz üstü, ~14 ms gecikmeli ve hafif renklendirilmiş kopya
+  const side = await renderOffline(mbuf, (oc,src)=>{
+    const hp=oc.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=300; hp.Q.value=0.7;
+    const dl=oc.createDelay(0.05); dl.delayTime.value=0.014;
+    const ap=oc.createBiquadFilter(); ap.type='allpass'; ap.frequency.value=1800; ap.Q.value=0.6;
+    src.connect(hp).connect(dl).connect(ap); return ap;
+  }, {channels:1});
+  const s=side.getChannelData(0), w=0.18+0.3*(v/100);
+  const out=new AudioBuffer({numberOfChannels:2, length:n, sampleRate:sr}), L=new Float32Array(n), R=new Float32Array(n);
+  for(let i=0;i<n;i++){ L[i]=mono[i]+w*s[i]; R[i]=mono[i]-w*s[i]; }
+  out.copyToChannel(L,0); out.copyToChannel(R,1);
+  return out;
+}
+const FX = {norm:fxNorm, comp:fxComp, eq:fxEq, nr:fxNr, rev:fxRev, wide:fxWide};
 let fxBusy=false;
 async function runFx(list){
   if(fxBusy) return;
@@ -1852,8 +1878,8 @@ async function runFx(list){
   fxBusy=false; $('rFx').disabled=false;
 }
 function bindFx(){
-  FXV.nr=40; FXV.eq=100; FXV.comp=40; FXV.norm=91;   // sabit, dengeli ayarlar (seviye: -1 dB)
-  $('rFx').onclick=()=>runFx(['nr','eq','comp','norm']);
+  FXV.nr=40; FXV.eq=100; FXV.comp=40; FXV.wide=50; FXV.norm=91;   // sabit, dengeli ayarlar (seviye: -1 dB)
+  $('rFx').onclick=()=>runFx(['nr','eq','comp','wide','norm']);
 }
 
 
