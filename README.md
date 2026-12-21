@@ -7,3 +7,7 @@ Telefon ve tablette gitar kulak eğitimi. Üç sekme:
 - **Akort · Metronom:** akort aleti ve sallanan sarkaçlı metronom (vurgu kalıpları, sesler, vuruş bölme, tap tempo).
 
 Adres: https://abathh.github.io/gitar-kulagi/
+
+## Lisans
+
+Gitar sesi örnekleri: FluidR3 GM (Frank Wen), Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/), gleitz/midi-js-soundfonts üzerinden.

@@ -67,7 +67,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
     <svg id="heroBoard" viewBox="0 0 520 120" aria-hidden="true"></svg>
   </div></div>
   <div class="wrap" id="units"></div>
-  <div class="wrap foot">İlerlemen bu cihazda saklanır. <button id="resetBtn">İlerlemeyi sıfırla</button><br><span id="verLbl"></span> · <button id="updBtn">Güncellemeyi kontrol et</button></div>
+  <div class="wrap foot">İlerlemen bu cihazda saklanır. <button id="resetBtn">İlerlemeyi sıfırla</button><br><span id="verLbl"></span> · <button id="updBtn">Güncellemeyi kontrol et</button><br>Gitar sesi: FluidR3 GM (Frank Wen), <a href="https://creativecommons.org/licenses/by/3.0/" style="color:inherit">CC BY 3.0</a>, gleitz/midi-js-soundfonts üzerinden.</div>
 </section>
 
 <!-- ============ AKORT ============ -->
@@ -383,7 +383,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 8px}
 </nav>
 <script>
 {
-const APP_VERSION = '2.0 · 20.12.2026';
+const APP_VERSION = '2.1 · 21.12.2026';
 /* ================================================================
    Gitar Kulağı — kulak eğitimi uygulaması
    ================================================================ */
@@ -453,7 +453,34 @@ const rom = (key, r, minor=false) => { const [o,q] = (minor?ROMAN_MIN:ROMAN_MAJ)
 /* ================= Ses ================= */
 let ac = null;
 const bufCache = new Map();
-function audio(){ if(!ac){ ac = new (window.AudioContext||window.webkitAudioContext)(); } if(ac.state==='suspended') ac.resume(); return ac; }
+function audio(){
+  if(!ac){ ac = new (window.AudioContext||window.webkitAudioContext)(); loadGuitar(); }
+  if(ac.state==='suspended') ac.resume();
+  return ac;
+}
+/* Gerçek klasik gitar örnekleri (FluidR3 GM, CC BY 3.0). Yüklenene kadar sentez ses çalar. */
+const NYLON = {buf:new Map(), off:new Map(), lo:36, hi:88, started:false, master:null};
+function guitarOut(){
+  if(!NYLON.master){ const c=ac; const comp=c.createDynamicsCompressor(); comp.threshold.value=-10; comp.knee.value=8; comp.ratio.value=4; comp.attack.value=0.003; comp.release.value=0.2;
+    const g=c.createGain(); g.gain.value=1.0; comp.connect(g).connect(c.destination); NYLON.master=comp; }
+  return NYLON.master;
+}
+function loadGuitar(){
+  if(NYLON.started || location.protocol==='file:') return; NYLON.started=true;
+  const one = async m => {
+    try{
+      const r = await fetch(`ses/nylon/${m}.mp3`); if(!r.ok) return;
+      const b = await ac.decodeAudioData(await r.arrayBuffer());
+      // baştaki sessizliği atla, seviyeyi eşitle
+      const d=b.getChannelData(0); let pk=0; for(let i=0;i<d.length;i++) pk=Math.max(pk,Math.abs(d[i]));
+      let st=0; while(st<d.length && Math.abs(d[st])<pk*0.02) st++;
+      NYLON.off.set(m, Math.max(0,(st-32)/b.sampleRate)); NYLON.buf.set(m, {b, norm:0.55/(pk||1)});
+    }catch(e){}
+  };
+  // önce sık kullanılan orta bölge
+  const order=[]; for(let m=52;m<=76;m++) order.push(m); for(let m=NYLON.lo;m<=NYLON.hi;m++) if(m<52||m>76) order.push(m);
+  (async()=>{ for(let i=0;i<order.length;i+=6) await Promise.all(order.slice(i,i+6).map(one)); })();
+}
 function pluckBuffer(m, mute=false){
   const key = m + (mute?'m':'');
   if(bufCache.has(key)) return bufCache.get(key);
@@ -471,6 +498,15 @@ function pluckBuffer(m, mute=false){
 let playingUntil = 0;
 function playNote(m, when=0, dur=1.6, gain=0.9, mute=false){
   const c = audio(), t = c.currentTime + when + 0.03;
+  const smp = !mute && NYLON.buf.get(m);
+  if(smp){
+    const s=c.createBufferSource(); s.buffer=smp.b;
+    const g=c.createGain(); const v=gain*smp.norm*1.6;
+    g.gain.setValueAtTime(v,t); g.gain.setTargetAtTime(0,t+dur,0.12);
+    s.connect(g).connect(guitarOut()); s.start(t, NYLON.off.get(m)||0); s.stop(t+dur+0.8);
+    playingUntil = Math.max(playingUntil, performance.now() + (when+dur)*1000 + 350);
+    return t;
+  }
   const s = c.createBufferSource(); s.buffer = pluckBuffer(m, mute);
   const g = c.createGain(); g.gain.setValueAtTime(gain,t); g.gain.setTargetAtTime(0,t+dur,0.08);
   s.connect(g).connect(c.destination); s.start(t); s.stop(t+dur+0.5);
@@ -1900,7 +1936,7 @@ checkUpdate(false);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible') checkUpdate(false); });
 
 renderHome();
-window.__kulak = {FX, FXV, peakOf, wavBlob, runFx, openLesson, runPhase, M, MS, R, wsola, ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
+window.__kulak = {NYLON, playNote, FX, FXV, peakOf, wavBlob, runFx, openLesson, runPhase, M, MS, R, wsola, ALL, G, UNITS, chordMidis, nameToChord, CH, rom, boxNotes, makeChordDetector, mic, startMic, progress};
 }
 
 </script>
